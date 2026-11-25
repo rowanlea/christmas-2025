@@ -97,6 +97,9 @@ func animateRun(puzzle string, size int, answer, summary, scriptText string, arg
 	fmt.Fprintf(stdout, "Animating %d frames…\n", len(plan.Frames))
 	gifPath := "hth-run-" + puzzle + ".gif"
 	if _, err := animate.Animate(ctx, argv, plan, size, answer, puzzle, sess, gifPath); err != nil {
+		if ctx.Err() != nil {
+			return
+		}
 		fmt.Fprintf(stderr, "hth: gif: %s\n", oneLine(err.Error()))
 		return
 	}
@@ -116,9 +119,16 @@ func openSession(kind string, cards []viewer.Card, stderr io.Writer) *viewer.Ses
 
 // animationSession opens the viewer (nil when unavailable) and returns a
 // context cancelled by Ctrl-C. The returned func releases both.
+// interruptContext is cancelled by Ctrl-C; tests replace it.
+var interruptContext = notifyInterrupt
+
+func notifyInterrupt() (context.Context, context.CancelFunc) {
+	return signal.NotifyContext(context.Background(), os.Interrupt)
+}
+
 func animationSession(kind string, cards []viewer.Card, stderr io.Writer) (context.Context, *viewer.Session, func()) {
 	sess := openSession(kind, cards, stderr)
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := interruptContext()
 	return ctx, sess, func() {
 		stop()
 		if sess != nil {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"image/png"
 	"io"
@@ -259,5 +260,22 @@ func TestRunSucceedsWhenViewerFails(t *testing.T) {
 	}
 	if _, err := os.Stat("hth-run-1.1.gif"); err != nil {
 		t.Errorf("gif not written: %v", err)
+	}
+}
+
+func TestRunInterruptedWhileAnimatingStaysQuiet(t *testing.T) {
+	interruptContext = func() (context.Context, context.CancelFunc) {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		return ctx, cancel
+	}
+	t.Cleanup(func() { interruptContext = notifyInterrupt })
+	setup(t, &fakeAPI{})
+	code, _, errs := runCapture("run", "1.1", "--", programtest.FakePath(t), "echo-k")
+	if code != 0 {
+		t.Fatalf("code = %d, stderr %q", code, errs)
+	}
+	if strings.Contains(errs, "gif") {
+		t.Errorf("stderr = %q, want no gif warning after Ctrl-C", errs)
 	}
 }
