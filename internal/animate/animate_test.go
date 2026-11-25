@@ -2,8 +2,12 @@ package animate
 
 import (
 	"context"
+	"encoding/json"
 	"image"
 	"image/gif"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +17,7 @@ import (
 	"hth/internal/program"
 	"hth/internal/program/programtest"
 	"hth/internal/script"
+	"hth/internal/viewer"
 )
 
 const size = 5
@@ -143,5 +148,61 @@ func TestAnimateCaptionsTheFinalFrameAfterATrailingSkip(t *testing.T) {
 		if got := whitePixels(last) > 0; got != tc.inked {
 			t.Errorf("skipped %d: final frame captioned = %v, want %v", tc.skipped, got, tc.inked)
 		}
+	}
+}
+
+// viewerWithTab serves a viewer daemon with one connected tab, so Open does
+// not launch a browser, and returns its address.
+func viewerWithTab(t *testing.T) string {
+	t.Helper()
+	srv := httptest.NewServer(viewer.Handler())
+	t.Cleanup(srv.Close)
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/events", nil)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { resp.Body.Close() })
+	u, _ := url.Parse(srv.URL)
+	t.Setenv("HTH_VIEWER_PORT", u.Port())
+	return srv.URL
+}
+
+func TestAnimateTellsTheViewerAboutAFailedFrameAndItsSkip(t *testing.T) {
+	base := viewerWithTab(t)
+	sess, err := viewer.Open(viewer.Publication{ID: "p", Kind: "run", Cards: []viewer.Card{{ID: "c", Size: size}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := plan(t, 4, 120)
+	p.Frames[1].SkippedBefore = 7 // frame 1 is "SIZE 5\nSTEP\nSTEP\n", which fail-lines 3 rejects
+	p.SkippedAtEnd = 5
+	if _, err := Animate(context.Background(), []string{programtest.FakePath(t), "fail-lines", "3"}, p, size, strings.Repeat("K", 15), "c", sess, filepath.Join(t.TempDir(), "a.gif")); err != nil {
+		t.Fatal(err)
+	}
+	sess.Close()
+
+	resp, err := http.Get(base + "/latest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var latest struct {
+		Frames []viewer.FrameEvent
+		Done   []viewer.DoneEvent
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&latest); err != nil {
+		t.Fatal(err)
+	}
+	if len(latest.Frames) != 4 {
+		t.Fatalf("viewer got %d frames, want all 4 including the failed one", len(latest.Frames))
+	}
+	if f := latest.Frames[1]; !f.Failed || f.Line != "" || f.SkippedBefore != 7 {
+		t.Errorf("frame 1 = %+v, want failed with 7 skipped before", f)
+	}
+	if len(latest.Done) != 1 || latest.Done[0].SkippedAtEnd != 5 {
+		t.Errorf("done = %+v, want 5 skipped at end", latest.Done)
 	}
 }

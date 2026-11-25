@@ -20,7 +20,8 @@ const workers = 8
 // Animate runs every frame script of plan through the program, sending each
 // valid answer to sess (which may be nil) as it arrives, then writes the GIF
 // from the frames that succeeded, in plan order. The passes skipped before a
-// failed frame carry to the next kept frame in the GIF. It returns the kept
+// failed frame carry to the next kept frame, in the GIF and in the viewer,
+// which is told about failed frames too. It returns the kept
 // frame lines in plan order, without the final tree.
 func Animate(ctx context.Context, argv []string, plan script.Plan, size int, final string, card string, sess *viewer.Session, gifPath string) ([]string, error) {
 	answers := make([]string, len(plan.Frames))
@@ -40,12 +41,18 @@ func Animate(ctx context.Context, argv []string, plan script.Plan, size int, fin
 					return
 				}
 				line, err := program.Run(ctx, argv, plan.Frames[i].Script, io.Discard)
-				if err != nil || tree.Validate(line, size) != nil {
-					continue
+				ok := err == nil && tree.Validate(line, size) == nil
+				if ok {
+					answers[i] = line
 				}
-				answers[i] = line
-				if sess != nil {
-					sess.Frame(viewer.FrameEvent{Card: card, Index: i, Line: line, SkippedBefore: plan.Frames[i].SkippedBefore})
+				if sess != nil && ctx.Err() == nil {
+					ev := viewer.FrameEvent{Card: card, Index: i, SkippedBefore: plan.Frames[i].SkippedBefore}
+					if ok {
+						ev.Line = line
+					} else {
+						ev.Failed = true
+					}
+					sess.Frame(ev)
 				}
 			}
 		}()
@@ -73,7 +80,7 @@ func Animate(ctx context.Context, argv []string, plan script.Plan, size int, fin
 		captions[len(kept)] = Caption(tail)
 	}
 	if sess != nil {
-		sess.Done(card, plan.SkippedAtEnd+carried)
+		sess.Done(card, plan.SkippedAtEnd)
 	}
 	return kept, art.WriteGIF(gifPath, size, kept, captions, final)
 }

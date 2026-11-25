@@ -47,6 +47,7 @@ type FrameEvent struct {
 	Index         int    `json:"index"`
 	Line          string `json:"line"`
 	SkippedBefore int64  `json:"skippedBefore"`
+	Failed        bool   `json:"failed,omitempty"`
 }
 
 // DoneEvent marks the end of a card's frames.

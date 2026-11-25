@@ -46,6 +46,8 @@ class Player {
     this.epoch = myEpoch;
     this.frames = new Map();
     this.next = 0;
+    // Passes skipped before frames the program failed on; shown with the next tree.
+    this.carried = 0;
     this.done = null;
     this.finished = false;
     this.timer = null;
@@ -130,19 +132,27 @@ class Player {
     }
     const f = this.frames.get(this.next);
     if (f) {
+      this.frames.delete(f.index);
+      this.next = f.index + 1;
+      const skipped = this.carried + f.skippedBefore;
+      if (f.failed) {
+        this.carried = skipped;
+        this.kick();
+        return;
+      }
+      this.carried = 0;
       const play = () => {
-        this.frames.delete(f.index);
-        this.next = f.index + 1;
         this.states = f.line;
         this.draw(0);
         this.later(this.interval);
       };
-      if (f.skippedBefore > 0) this.showCaption(f.skippedBefore, play);
+      if (skipped > 0) this.showCaption(skipped, play);
       else play();
       return;
     }
     if (this.done) {
-      if (this.done.skippedAtEnd > 0) this.showCaption(this.done.skippedAtEnd, () => this.finish());
+      const skipped = this.carried + this.done.skippedAtEnd;
+      if (skipped > 0) this.showCaption(skipped, () => this.finish());
       else this.finish();
     }
   }
