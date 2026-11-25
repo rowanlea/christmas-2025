@@ -53,6 +53,10 @@ func Run(ctx context.Context, argv []string, script string, stderr io.Writer) (s
 	}
 	var exitErr *exec.ExitError
 	if errors.As(waitErr, &exitErr) {
+		if exitErr.ExitCode() == -1 {
+			// On Unix, -1 means a signal ended the program; the state names it.
+			return "", fmt.Errorf("program killed by %s; nothing submitted", exitErr.ProcessState)
+		}
 		return "", fmt.Errorf("program exited with code %d; nothing submitted", exitErr.ExitCode())
 	}
 	if waitErr != nil && !errors.Is(waitErr, exec.ErrWaitDelay) {

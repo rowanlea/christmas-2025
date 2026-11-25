@@ -36,6 +36,10 @@ func main() {
 	case "exit":
 		n, _ := strconv.Atoi(arg)
 		os.Exit(n)
+	case "kill-self":
+		p, _ := os.FindProcess(os.Getpid())
+		_ = p.Kill()
+		time.Sleep(time.Minute)
 	case "stderr":
 		fmt.Fprintln(os.Stderr, "hello from stderr")
 		fmt.Println("KKK")

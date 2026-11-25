@@ -3,6 +3,7 @@ package program
 import (
 	"bytes"
 	"context"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -88,4 +89,12 @@ func TestProgramIgnoringStdin(t *testing.T) {
 	if err != nil || got != "KKK" {
 		t.Fatalf("got %q, %v", got, err)
 	}
+}
+
+func TestKilledBySignalNamesTheSignal(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows processes do not die by signal")
+	}
+	_, err := run(t, "SIZE 3\n", nil, "kill-self")
+	wantErr(t, err, "program killed by signal: killed; nothing submitted")
 }
