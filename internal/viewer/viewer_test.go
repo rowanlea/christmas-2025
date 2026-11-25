@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -418,5 +419,36 @@ func TestLocalHostsAccepted(t *testing.T) {
 		if resp.StatusCode != http.StatusOK {
 			t.Errorf("Host %s: status %d, want 200", host, resp.StatusCode)
 		}
+	}
+}
+
+func TestSessionStillDeliversWhenBrowserFailsToOpen(t *testing.T) {
+	old := openBrowser
+	openBrowser = func(string) error { return errors.New("no xdg-open") }
+	t.Cleanup(func() { openBrowser = old })
+	srv := httptest.NewServer(Handler())
+	defer srv.Close()
+	s, err := openAt(strings.TrimPrefix(srv.URL, "http://"), Publication{ID: "p1", Cards: []Card{{ID: "c1"}}})
+	if err == nil || !strings.Contains(err.Error(), "in your browser") {
+		t.Fatalf("err = %v, want a hint to open the page by hand", err)
+	}
+	if s == nil {
+		t.Fatal("session = nil, want frames still delivered for a tab opened by hand")
+	}
+	s.Frame(FrameEvent{Card: "c1", Index: 0, Line: "A"})
+	s.Done("c1", 1)
+	s.Close()
+	resp, err := http.Get(srv.URL + "/latest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var got struct {
+		Frames []FrameEvent `json:"frames"`
+		Done   []DoneEvent  `json:"done"`
+	}
+	json.NewDecoder(resp.Body).Decode(&got)
+	if len(got.Frames) != 1 || len(got.Done) != 1 {
+		t.Fatalf("frames=%d done=%d, want 1 and 1", len(got.Frames), len(got.Done))
 	}
 }

@@ -59,13 +59,14 @@ func openAt(addr string, p Publication) (*Session, error) {
 	if err := send(base, "/publish", p); err != nil {
 		return nil, err
 	}
-	if clients == 0 {
-		if err := openBrowser(base); err != nil {
-			return nil, fmt.Errorf("open %s in your browser", base)
-		}
-	}
 	s := &Session{base: base, pubID: p.ID, queue: make(chan post, 1024)}
 	go s.run()
+	if clients == 0 {
+		if err := openBrowser(base); err != nil {
+			// The session stays usable so a tab opened by hand still gets the frames.
+			return s, fmt.Errorf("open %s in your browser", base)
+		}
+	}
 	return s, nil
 }
 

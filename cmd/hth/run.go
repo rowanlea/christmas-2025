@@ -103,14 +103,13 @@ func animateRun(puzzle string, size int, answer, summary, scriptText string, arg
 	fmt.Fprintf(stdout, "Saved %s\n", gifPath)
 }
 
-// openSession opens a viewer publication. A failure prints a warning and
-// returns nil, which every caller treats as "no viewer".
+// openSession opens a viewer publication. A failure prints a warning; the
+// session is nil when there is no viewer at all, which every caller handles.
 func openSession(kind string, cards []viewer.Card, stderr io.Writer) *viewer.Session {
 	pub := viewer.Publication{ID: strconv.FormatInt(time.Now().UnixNano(), 36), Kind: kind, Cards: cards}
 	sess, err := openViewer(pub)
 	if err != nil {
 		fmt.Fprintf(stderr, "hth: viewer: %s\n", oneLine(err.Error()))
-		return nil
 	}
 	return sess
 }
