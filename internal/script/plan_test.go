@@ -107,14 +107,14 @@ func TestSampleCandidateCap(t *testing.T) {
 	if len(p.Frames) > 120 {
 		t.Fatalf("%d frames", len(p.Frames))
 	}
-	if p.SkippedAtEnd != 9_092_999_090_700 {
+	if p.SkippedAtEnd != 9_092_999_090_790 {
 		t.Fatalf("SkippedAtEnd %d", p.SkippedAtEnd)
 	}
 	total := p.SkippedAtEnd
 	for _, f := range p.Frames {
 		total += f.SkippedBefore
 	}
-	if total != 10_100_998_989_900 {
+	if total != 10_100_998_989_990 {
 		t.Fatalf("skips not conserved: %d", total)
 	}
 }
@@ -195,5 +195,13 @@ func TestCutDownRoundTrips(t *testing.T) {
 	}
 	if len(p.Frames) != 24 {
 		t.Fatalf("%d frames", len(p.Frames))
+	}
+}
+
+func TestSampleCandidateCapCountsTheOuterPassesItSkips(t *testing.T) {
+	text := "SIZE 3\nREPEAT 100\n" + strings.Repeat("A\n", 2000) + "END\n"
+	p := Sample(mustParse(t, text), 120)
+	if p.SkippedAtEnd != 50 {
+		t.Fatalf("SkippedAtEnd %d, want the 50 passes after the cap", p.SkippedAtEnd)
 	}
 }

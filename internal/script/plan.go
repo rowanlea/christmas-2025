@@ -101,7 +101,8 @@ func (w *walker) walk(nodes []Node, path []pathEl) {
 		}
 		for k := int64(0); k < passes; k++ {
 			if w.capped() {
-				w.pending = satAdd(w.pending, satMul(passes-k, skips(n.Body, w.passCap)))
+				left := passes - k
+				w.pending = satAdd(w.pending, satAdd(left, satMul(left, skips(n.Body, w.passCap))))
 				break
 			}
 			w.walk(n.Body, append(path, pathEl{idx: i, pass: k}))
