@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -91,6 +92,10 @@ func login(args []string, stdout, stderr io.Writer) int {
 	team := teams[0]
 
 	cfg, err := api.LoadConfig()
+	if errors.Is(err, api.ErrCorruptConfig) {
+		fmt.Fprintf(stderr, "hth login: replacing unreadable config: %v\n", err)
+		cfg, err = api.Config{Server: api.DefaultServer}, nil
+	}
 	if err != nil {
 		fmt.Fprintf(stderr, "hth login: %v\n", err)
 		return 1

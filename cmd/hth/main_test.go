@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -83,5 +84,24 @@ func TestVersion(t *testing.T) {
 	code, stdout, _ := runCapture("--version")
 	if code != 0 || !strings.Contains(stdout, "dev") {
 		t.Fatalf("code=%d stdout=%q", code, stdout)
+	}
+}
+
+func TestLoginReplacesACorruptConfig(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HTH_CONFIG", path)
+	code, _, errs := runCapture("login", "team-07", "--secret", "abc")
+	if code != 0 {
+		t.Fatalf("code %d stderr %q", code, errs)
+	}
+	cfg, err := api.LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Team != "team-07" || cfg.Secret != "abc" || cfg.Server != api.DefaultServer {
+		t.Fatalf("cfg %+v", cfg)
 	}
 }

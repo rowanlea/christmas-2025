@@ -3,12 +3,16 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 )
 
 const DefaultServer = "https://lscc.lifeatcodurance.com/"
+
+// ErrCorruptConfig marks a config file that exists but does not hold valid JSON.
+var ErrCorruptConfig = errors.New("config file is not valid JSON; run hth login <team> to replace it")
 
 type Config struct {
 	Server string `json:"server"`
@@ -43,7 +47,7 @@ func LoadConfig() (Config, error) {
 		return cfg, err
 	}
 	if err := json.Unmarshal(data, &cfg); err != nil {
-		return Config{Server: DefaultServer}, err
+		return Config{Server: DefaultServer}, fmt.Errorf("%s: %w (%v)", path, ErrCorruptConfig, err)
 	}
 	if cfg.Server == "" {
 		cfg.Server = DefaultServer
@@ -51,20 +55,38 @@ func LoadConfig() (Config, error) {
 	return cfg, nil
 }
 
+// SaveConfig writes cfg to a temporary file beside the config and renames it
+// into place, so an interrupted save never leaves a truncated config.
 func SaveConfig(cfg Config) error {
 	path, err := configPath()
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
 	data, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(path, data, 0o600); err != nil {
+	tmp, err := os.CreateTemp(dir, ".config-*.json")
+	if err != nil {
 		return err
 	}
-	return os.Chmod(path, 0o600)
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp.Name(), 0o600); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp.Name(), path); err != nil {
+		return fmt.Errorf("save %s: %w", path, err)
+	}
+	return nil
 }

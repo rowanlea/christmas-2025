@@ -1,9 +1,11 @@
 package api
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -41,5 +43,19 @@ func TestLoadConfigMissingFileGivesDefaultServer(t *testing.T) {
 	}
 	if got.Server != DefaultServer || got.Team != "" || got.Secret != "" {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestLoadConfigNamesTheFileWhenItIsCorrupt(t *testing.T) {
+	for _, body := range []string{"", "{"} {
+		path := filepath.Join(t.TempDir(), "config.json")
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("HTH_CONFIG", path)
+		_, err := LoadConfig()
+		if !errors.Is(err, ErrCorruptConfig) || !strings.Contains(err.Error(), path) {
+			t.Errorf("body %q: err = %v, want ErrCorruptConfig naming %s", body, err, path)
+		}
 	}
 }
