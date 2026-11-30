@@ -112,7 +112,7 @@ func TestHelpDescribesCommandsAndServer(t *testing.T) {
 		if code != 0 || errs != "" {
 			t.Fatalf("%s: code %d stderr %q", arg, code, errs)
 		}
-		for _, want := range []string{"hth login <team>", "hth run <puzzle> -- <command…>", api.DefaultServer, "--server", "remembered", "outputs"} {
+		for _, want := range []string{"hth login <team>", "hth run <puzzle> -- <command…>", api.DefaultServer, "--server", "last login", "outputs"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("%s: help missing %q in %q", arg, want, out)
 			}
@@ -131,5 +131,22 @@ func TestLoginHelpShowsTheTeamArgument(t *testing.T) {
 				t.Errorf("%s: login help missing %q in %q", arg, want, errs)
 			}
 		}
+	}
+}
+
+func TestLoginWithoutServerUsesTheDefaultServer(t *testing.T) {
+	t.Setenv("HTH_CONFIG", filepath.Join(t.TempDir(), "config.json"))
+	if code, _, errs := runCapture("login", "team-07", "--secret", "abc", "--server", "http://127.0.0.1:1/"); code != 0 {
+		t.Fatalf("code %d stderr %q", code, errs)
+	}
+	if code, _, errs := runCapture("login", "team-08", "--secret", "def"); code != 0 {
+		t.Fatalf("code %d stderr %q", code, errs)
+	}
+	cfg, err := api.LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Server != api.DefaultServer {
+		t.Fatalf("server %q, want %q", cfg.Server, api.DefaultServer)
 	}
 }

@@ -25,6 +25,7 @@ hth --version
 ```
 
 - `hth login <team>` registers a new team and saves its secret. To join an existing team, pass `--secret`. The config is stored in your user config folder as `hth/config.json`.
+- `hth login` uses the event server, `https://lscc.lifeatcodurance.com/`, unless you pass `--server <url>`. The other commands use the server from your last login, so after trying a local server, log in again without `--server` to go back to the event server.
 - `hth test examples -- <cmd>` runs your program on the worked example in `examples/` and reports whether the tree matches.
 - `hth run <puzzle> -- <cmd>` fetches a live challenge for a puzzle such as `3.2`, runs your program, and submits the answer.
 - `hth show <file> -- <cmd>` runs your program on a light show script and publishes the result (see Light shows).

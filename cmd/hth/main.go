@@ -33,9 +33,8 @@ Commands:
   show    Upload a light show (unlocked by full marks on Secret Santa).
 
 Server:
-  The default server is ` + api.DefaultServer + `.
-  Use hth login <team> --server URL to use another one. The server is
-  remembered for later commands and logins until you pass --server again.
+  hth login uses ` + api.DefaultServer + ` unless you pass
+  --server URL. run, test and show use the server from your last login.
 
 Output:
   GIFs and viewer pages are saved to the outputs folder beside the hth
@@ -97,7 +96,7 @@ func login(args []string, stdout, stderr io.Writer) int {
 		fs.PrintDefaults()
 	}
 	secret := fs.String("secret", "", "join an existing team with its secret instead of registering")
-	server := fs.String("server", "", "server URL, remembered for later commands (default "+api.DefaultServer+")")
+	server := fs.String("server", api.DefaultServer, "server URL, used by later commands until the next login")
 	var teams []string
 	for len(args) > 0 {
 		if err := fs.Parse(args); err != nil {
@@ -127,9 +126,7 @@ func login(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "hth login: %v\n", err)
 		return 1
 	}
-	if *server != "" {
-		cfg.Server = *server
-	}
+	cfg.Server = *server
 	cfg.Team = team
 	if *secret != "" {
 		cfg.Secret = *secret
