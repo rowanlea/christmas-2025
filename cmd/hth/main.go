@@ -22,6 +22,7 @@ const usage = `usage:
 `
 
 func main() {
+	viewer.Version = version
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 

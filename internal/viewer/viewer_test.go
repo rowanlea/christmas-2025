@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -167,7 +168,7 @@ func TestHealthCountsClients(t *testing.T) {
 	resp, _ := http.Get(srv.URL + "/health")
 	b, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
-	if strings.TrimSpace(string(b)) != `{"app":"hth","clients":0}` {
+	if strings.TrimSpace(string(b)) != `{"app":"hth","clients":0,"version":"`+Version+`"}` {
 		t.Fatalf("health: %s", b)
 	}
 	c := connect(t, srv.URL)
@@ -450,5 +451,113 @@ func TestSessionStillDeliversWhenBrowserFailsToOpen(t *testing.T) {
 	json.NewDecoder(resp.Body).Decode(&got)
 	if len(got.Frames) != 1 || len(got.Done) != 1 {
 		t.Fatalf("frames=%d done=%d, want 1 and 1", len(got.Frames), len(got.Done))
+	}
+}
+
+// fakeOldDaemon serves /health as an hth daemon of another version. When
+// quits is true it stops on POST /quit, as a daemon of this version does.
+func fakeOldDaemon(t *testing.T, quits bool) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := &http.Server{}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"app":"hth","clients":1,"version":"old"}`)
+	})
+	mux.HandleFunc("POST /publish", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	if quits {
+		mux.HandleFunc("POST /quit", func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusNoContent)
+			go srv.Close()
+		})
+	}
+	srv.Handler = mux
+	go srv.Serve(ln)
+	t.Cleanup(func() { srv.Close() })
+	return ln.Addr().String()
+}
+
+func TestOpenRestartsADaemonOfAnotherVersion(t *testing.T) {
+	browserOpened := false
+	old := openBrowser
+	openBrowser = func(string) error { browserOpened = true; return nil }
+	t.Cleanup(func() { openBrowser = old })
+	addr := fakeOldDaemon(t, true)
+	spawned := false
+	oldSpawn := spawnDaemon
+	spawnDaemon = func() error {
+		spawned = true
+		ln, err := net.Listen("tcp", addr)
+		if err != nil {
+			return err
+		}
+		srv := &http.Server{Handler: Handler()}
+		go srv.Serve(ln)
+		t.Cleanup(func() { srv.Close() })
+		return nil
+	}
+	t.Cleanup(func() { spawnDaemon = oldSpawn })
+
+	s, err := openAt(addr, Publication{ID: "p1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	if !spawned {
+		t.Fatal("old daemon kept; want a new one spawned")
+	}
+	if browserOpened {
+		t.Error("browser opened; the old daemon's tab reconnects by itself")
+	}
+	if _, state := health("http://" + addr); state != ok {
+		t.Fatalf("new daemon state = %v", state)
+	}
+}
+
+func TestOpenWarnsWhenAnOldDaemonWillNotQuit(t *testing.T) {
+	noBrowser(t)
+	addr := fakeOldDaemon(t, false)
+	s, err := openAt(addr, Publication{ID: "p1"})
+	if s == nil {
+		t.Fatalf("no session: %v", err)
+	}
+	s.Close()
+	if err == nil || !strings.Contains(err.Error(), "stop the hth viewer process") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestServeStopsOnQuit(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	ln.Close()
+	served := make(chan error, 1)
+	go func() { served <- Serve(addr) }()
+	base := "http://" + addr
+	for deadline := time.Now().Add(3 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		if _, state := health(base); state == ok {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("daemon did not start")
+		}
+	}
+	if r := doPost(t, base, "/quit", "", false); r.StatusCode != http.StatusForbidden {
+		t.Fatalf("quit without header: %d, want 403", r.StatusCode)
+	}
+	doPost(t, base, "/quit", "", true)
+	select {
+	case err := <-served:
+		if err != nil {
+			t.Fatalf("Serve = %v, want nil", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("daemon still serving after /quit")
 	}
 }

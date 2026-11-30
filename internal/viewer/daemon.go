@@ -21,6 +21,9 @@ var static embed.FS
 
 const maxBody = 1 << 20
 
+// Version is the hth version this daemon and its clients report; main sets it.
+var Version = "dev"
+
 // Card is one tree, with any expected tree beside it.
 type Card struct {
 	ID         string `json:"id"`
@@ -65,9 +68,18 @@ func Addr() string {
 	return "127.0.0.1:47474"
 }
 
-// Serve runs the daemon on addr until it fails.
+// Serve runs the daemon on addr until it fails or a client asks it to quit.
 func Serve(addr string) error {
-	return (&http.Server{Addr: addr, Handler: Handler()}).ListenAndServe()
+	s, h := newDaemon()
+	srv := &http.Server{Addr: addr, Handler: h}
+	go func() {
+		<-s.quit
+		srv.Close()
+	}()
+	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
 }
 
 type event struct{ name, data string }
@@ -78,11 +90,18 @@ type state struct {
 	frames  []FrameEvent
 	done    []DoneEvent
 	clients map[chan event]struct{}
+	quit    chan struct{}
+	quitter sync.Once
 }
 
 // Handler returns a fresh daemon handler with its own state.
 func Handler() http.Handler {
-	s := &state{clients: map[chan event]struct{}{}}
+	_, h := newDaemon()
+	return h
+}
+
+func newDaemon() (*state, http.Handler) {
+	s := &state{clients: map[chan event]struct{}{}, quit: make(chan struct{})}
 	mux := http.NewServeMux()
 	staticFS, _ := fs.Sub(static, "static")
 	files := http.FileServerFS(staticFS)
@@ -95,7 +114,8 @@ func Handler() http.Handler {
 	mux.HandleFunc("POST /publish", s.publish)
 	mux.HandleFunc("POST /frame", s.frame)
 	mux.HandleFunc("POST /done", s.doneH)
-	return localOnly(mux)
+	mux.HandleFunc("POST /quit", s.quitH)
+	return s, localOnly(mux)
 }
 
 // localOnly rejects requests addressed to any host name but a loopback one. The daemon
@@ -120,7 +140,25 @@ func (s *state) health(w http.ResponseWriter, r *http.Request) {
 	n := len(s.clients)
 	s.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
-	fmt.Fprintf(w, `{"app":"hth","clients":%d}`+"\n", n)
+	json.NewEncoder(w).Encode(daemonHealth{App: "hth", Clients: n, Version: Version})
+}
+
+type daemonHealth struct {
+	App     string `json:"app"`
+	Clients int    `json:"clients"`
+	Version string `json:"version"`
+}
+
+// quitH stops the daemon, so a newer hth can replace it.
+func (s *state) quitH(w http.ResponseWriter, r *http.Request) {
+	if !guarded(w, r) {
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+	if fl, ok := w.(http.Flusher); ok {
+		fl.Flush()
+	}
+	s.quitter.Do(func() { close(s.quit) })
 }
 
 func (s *state) latest(w http.ResponseWriter, r *http.Request) {
@@ -192,10 +230,18 @@ func (s *state) broadcast(name string, v any) {
 	}
 }
 
-// decode checks the guard header and body size, then decodes the JSON body.
-func decode(w http.ResponseWriter, r *http.Request, v any) bool {
+// guarded rejects requests without the X-HTH header, which a cross-site form cannot set.
+func guarded(w http.ResponseWriter, r *http.Request) bool {
 	if r.Header.Get("X-HTH") != "1" {
 		http.Error(w, "missing X-HTH header", http.StatusForbidden)
+		return false
+	}
+	return true
+}
+
+// decode checks the guard header and body size, then decodes the JSON body.
+func decode(w http.ResponseWriter, r *http.Request, v any) bool {
+	if !guarded(w, r) {
 		return false
 	}
 	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(v)

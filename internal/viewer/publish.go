@@ -39,13 +39,24 @@ func Open(p Publication) (*Session, error) { return openAt(Addr(), p) }
 
 func openAt(addr string, p Publication) (*Session, error) {
 	base := "http://" + addr
-	clients, state := health(base)
+	h, state := health(base)
+	hadTab := h.Clients > 0
+	if state == ok && h.Version != Version {
+		if !replaceDaemon(base) {
+			s, err := publishTo(base, p)
+			if err != nil {
+				return nil, err
+			}
+			return s, errors.New("the running viewer is from another hth version; stop the hth viewer process to update it")
+		}
+		state = unreachable
+	}
 	if state == unreachable {
 		if err := spawnDaemon(); err != nil {
 			return nil, fmt.Errorf("start viewer: %w", err)
 		}
 		for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
-			if clients, state = health(base); state != unreachable {
+			if h, state = health(base); state != unreachable {
 				break
 			}
 		}
@@ -56,18 +67,40 @@ func openAt(addr string, p Publication) (*Session, error) {
 	case foreign:
 		return nil, fmt.Errorf("port %s is in use; set HTH_VIEWER_PORT", portOf(addr))
 	}
-	if err := send(base, "/publish", p); err != nil {
+	s, err := publishTo(base, p)
+	if err != nil {
 		return nil, err
 	}
-	s := &Session{base: base, pubID: p.ID, queue: make(chan post, 1024)}
-	go s.run()
-	if clients == 0 {
+	if !hadTab && h.Clients == 0 {
 		if err := openBrowser(base); err != nil {
 			// The session stays usable so a tab opened by hand still gets the frames.
 			return s, fmt.Errorf("open %s in your browser", base)
 		}
 	}
 	return s, nil
+}
+
+func publishTo(base string, p Publication) (*Session, error) {
+	if err := send(base, "/publish", p); err != nil {
+		return nil, err
+	}
+	s := &Session{base: base, pubID: p.ID, queue: make(chan post, 1024)}
+	go s.run()
+	return s, nil
+}
+
+// replaceDaemon asks a daemon of another version to quit and waits until its
+// port is free. Daemons from before /quit existed refuse, and keep running.
+func replaceDaemon(base string) bool {
+	if send(base, "/quit", struct{}{}) != nil {
+		return false
+	}
+	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		if _, state := health(base); state == unreachable {
+			return true
+		}
+	}
+	return false
 }
 
 type healthState int
@@ -78,20 +111,17 @@ const (
 	ok
 )
 
-func health(base string) (int, healthState) {
+func health(base string) (daemonHealth, healthState) {
 	resp, err := httpClient.Get(base + "/health")
 	if err != nil {
-		return 0, unreachable
+		return daemonHealth{}, unreachable
 	}
 	defer resp.Body.Close()
-	var h struct {
-		App     string `json:"app"`
-		Clients int    `json:"clients"`
-	}
+	var h daemonHealth
 	if resp.StatusCode != 200 || json.NewDecoder(resp.Body).Decode(&h) != nil || h.App != "hth" {
-		return 0, foreign
+		return daemonHealth{}, foreign
 	}
-	return h.Clients, ok
+	return h, ok
 }
 
 func send(base, path string, v any) error {
