@@ -132,8 +132,10 @@ func TestShowUploadsEveryStep(t *testing.T) {
 	if strings.Contains(out, "were skipped") {
 		t.Errorf("unexpected skip line: %q", out)
 	}
-	if _, err := os.Stat("hth-show-my-show.gif"); err != nil {
-		t.Errorf("gif not written: %v", err)
+	for _, name := range []string{"hth-show-my-show.gif", "hth-show-my-show.html"} {
+		if _, err := os.Stat(filepath.Join("outputs", name)); err != nil {
+			t.Errorf("%s not written: %v", name, err)
+		}
 	}
 }
 

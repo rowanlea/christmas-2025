@@ -8,7 +8,6 @@ import (
 	"os"
 
 	"hth/internal/api"
-	"hth/internal/viewer"
 )
 
 var version = "dev"
@@ -22,7 +21,6 @@ const usage = `usage:
 `
 
 func main() {
-	viewer.Version = version
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
@@ -47,12 +45,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return 2
 		}
 		return showCmd(args[1:], stdout, stderr)
-	case "viewer":
-		if err := viewer.Serve(viewer.Addr()); err != nil {
-			fmt.Fprintf(stderr, "hth viewer: %v\n", err)
-			return 1
-		}
-		return 0
 	default:
 		fmt.Fprintf(stderr, "hth: unknown command %q\n%s", args[0], usage)
 		return 2

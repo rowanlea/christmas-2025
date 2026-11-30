@@ -1,5 +1,5 @@
 // Package animate builds an animation by running the team's program on each
-// cut-down frame script, streaming frames to the viewer and writing a GIF.
+// cut-down frame script, collecting frames for the viewer page and writing a GIF.
 package animate
 
 import (
@@ -18,12 +18,12 @@ import (
 const workers = 8
 
 // Animate runs every frame script of plan through the program, sending each
-// valid answer to sess (which may be nil) as it arrives, then writes the GIF
+// valid answer to page (which may be nil) as it arrives, then writes the GIF
 // from the frames that succeeded, in plan order. The passes skipped before a
-// failed frame carry to the next kept frame, in the GIF and in the viewer,
+// failed frame carry to the next kept frame, in the GIF and on the page,
 // which is told about failed frames too. It returns the kept
 // frame lines in plan order, without the final tree.
-func Animate(ctx context.Context, argv []string, plan script.Plan, size int, final string, card string, sess *viewer.Session, gifPath string) ([]string, error) {
+func Animate(ctx context.Context, argv []string, plan script.Plan, size int, final string, card string, page *viewer.Page, gifPath string) ([]string, error) {
 	answers := make([]string, len(plan.Frames))
 	jobs := make(chan int, len(plan.Frames))
 	for i := range plan.Frames {
@@ -45,14 +45,14 @@ func Animate(ctx context.Context, argv []string, plan script.Plan, size int, fin
 				if ok {
 					answers[i] = line
 				}
-				if sess != nil && ctx.Err() == nil {
+				if page != nil && ctx.Err() == nil {
 					ev := viewer.FrameEvent{Card: card, Index: i, SkippedBefore: plan.Frames[i].SkippedBefore}
 					if ok {
 						ev.Line = line
 					} else {
 						ev.Failed = true
 					}
-					sess.Frame(ev)
+					page.Frame(ev)
 				}
 			}
 		}()
@@ -79,8 +79,8 @@ func Animate(ctx context.Context, argv []string, plan script.Plan, size int, fin
 	if tail := plan.SkippedAtEnd + carried; tail > 0 {
 		captions[len(kept)] = Caption(tail)
 	}
-	if sess != nil {
-		sess.Done(card, plan.SkippedAtEnd)
+	if page != nil {
+		page.Done(card, plan.SkippedAtEnd)
 	}
 	return kept, art.WriteGIF(gifPath, size, kept, captions, final)
 }

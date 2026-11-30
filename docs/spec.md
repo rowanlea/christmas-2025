@@ -122,7 +122,7 @@ We also supply starter stubs in common languages. Each one reads stdin and print
 
 ### Viewer
 
-Every run shows its result as an animated tree in a viewer tab. On the first run, `hth` starts a local viewer page and opens it in the default browser. Each later run updates that tab rather than opening a new one. We use a browser tab rather than a native pop-up because it animates the same way on every operating system.
+Every run shows its result as an animated tree in a viewer page. When the frames are done, `hth` saves a self-contained HTML page, with its styles, script and tree art inlined, to the outputs folder beside the `hth` binary, and opens it in the default browser. Nothing runs in the background and the page loads nothing from anywhere else, so it works from a `file://` URL. We use a browser page rather than a native pop-up because it animates the same way on every operating system.
 
 The bulbs sit on a drawn Christmas tree, deep green with layered branches and a trunk in a stand, on a plain dark background. The star bulb at (0, 0) is drawn star-shaped and takes that bulb's state. The decoration uses no palette colours, so it never reads as a bulb state.
 
@@ -145,11 +145,11 @@ Frames come from the team's own emulator, so a broken emulator animates its own 
 
 A billion-pass loop shows its first passes, then a caption such as "999,999,880 passes later" before the final tree.
 
-These runs start after the answer is submitted, so they never eat into the five-minute expiry. Up to eight run in parallel, and the viewer adds frames as they arrive. A run that times out is skipped.
+These runs start after the answer is submitted, so they never eat into the five-minute expiry. Up to eight run in parallel, and the frames are collected in order for the GIF and the viewer page. A run that times out is skipped.
 
 Live puzzles never show the expected tree, because that would give the answer away.
 
-Every run also saves its animation as a GIF in the team's working folder. The harness writes it from the same frames the viewer plays. The PNG that gets submitted is always the static final render, so the animation has no effect on scoring.
+Every run also saves its animation as a GIF in the outputs folder beside the `hth` binary. The harness writes it from the same frames the viewer plays. The PNG that gets submitted is always the static final render, so the animation has no effect on scoring.
 
 ## Scoreboard page
 

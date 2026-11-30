@@ -1,21 +1,18 @@
-import { loadArt, drawTree } from '/static/tree.js';
-
 const CAPTION_MS = 1500;
 const CANVAS_PX = 900;
 
 const cardsEl = document.getElementById('cards');
 const emptyEl = document.getElementById('empty');
-const statusEl = document.getElementById('status');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const ART = JSON.parse(document.getElementById('hth-art').textContent);
+const DATA = JSON.parse(document.getElementById('hth-data').textContent);
 
 const artCache = new Map();
 function artFor(size) {
-  if (!artCache.has(size)) artCache.set(size, loadArt('', size));
+  if (!artCache.has(size)) artCache.set(size, loadArt(ART, size));
   return artCache.get(size);
 }
-
-let current = null; // { id, players: Map<cardId, Player> }
-let epoch = 0;
 
 function makeCanvas() {
   const c = document.createElement('canvas');
@@ -41,9 +38,8 @@ function differing(answer, expected) {
 }
 
 class Player {
-  constructor(card, kind, myEpoch) {
+  constructor(card, kind) {
     this.card = card;
-    this.epoch = myEpoch;
     this.frames = new Map();
     this.next = 0;
     // Passes skipped before frames the program failed on; shown with the next tree.
@@ -125,7 +121,7 @@ class Player {
   async step() {
     await this.ready;
     this.timer = null;
-    if (this.epoch !== epoch || this.finished) return;
+    if (this.finished) return;
     if (!this.frames.has(this.next) && this.done) {
       const ahead = [...this.frames.keys()].filter((i) => i > this.next);
       if (ahead.length) this.next = Math.min(...ahead);
@@ -176,65 +172,20 @@ class Player {
   }
 }
 
-function show(pub) {
-  epoch++;
-  if (current) for (const p of current.players.values()) clearTimeout(p.timer);
-  cardsEl.replaceChildren();
-  const players = new Map();
-  for (const c of pub.cards) {
-    const p = new Player(c, pub.kind, epoch);
-    players.set(c.id, p);
-    cardsEl.append(p.el);
-  }
-  cardsEl.classList.toggle('single', pub.cards.length === 1);
-  emptyEl.hidden = pub.cards.length > 0;
-  current = { id: pub.id, players };
+const players = new Map();
+for (const c of DATA.cards) {
+  const p = new Player(c, DATA.kind);
+  players.set(c.id, p);
+  cardsEl.append(p.el);
 }
-
-function onFrame(f) {
-  if (current && current.id === f.publication) current.players.get(f.card)?.addFrame(f);
-}
-
-function onDone(d) {
-  if (current && current.id === d.publication) current.players.get(d.card)?.markDone(d);
-}
+cardsEl.classList.toggle('single', DATA.cards.length === 1);
+emptyEl.hidden = DATA.cards.length > 0;
+for (const f of DATA.frames) players.get(f.card)?.addFrame(f);
+for (const d of DATA.done) players.get(d.card)?.markDone(d);
 
 function loop(time) {
-  if (current) for (const p of current.players.values()) p.twinkle(time);
+  for (const p of players.values()) p.twinkle(time);
   requestAnimationFrame(loop);
 }
 
-let syncSeq = 0;
-let events = null;
-
-async function sync() {
-  const seq = ++syncSeq;
-  const startEpoch = epoch;
-  try {
-    const res = await fetch('/latest');
-    if (res.status !== 200) return;
-    const l = await res.json();
-    if (seq !== syncSeq || epoch !== startEpoch) return;
-    if (!current || current.id !== l.publication.id) show(l.publication);
-    for (const f of l.frames) onFrame(f);
-    for (const d of l.done) onDone(d);
-  } catch (e) {
-    if (!events || events.readyState !== EventSource.OPEN) statusEl.textContent = 'daemon unreachable';
-  }
-}
-
-function start() {
-  const es = new EventSource('/events');
-  events = es;
-  es.onopen = () => {
-    statusEl.textContent = 'live';
-    sync();
-  };
-  es.onerror = () => { statusEl.textContent = 'reconnecting'; };
-  es.addEventListener('publication', (e) => show(JSON.parse(e.data)));
-  es.addEventListener('frame', (e) => onFrame(JSON.parse(e.data)));
-  es.addEventListener('done', (e) => onDone(JSON.parse(e.data)));
-  requestAnimationFrame(loop);
-}
-
-start();
+requestAnimationFrame(loop);

@@ -4,10 +4,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
-	"os/signal"
-	"strconv"
-	"time"
 
 	"hth/internal/animate"
 	"hth/internal/api"
@@ -18,9 +14,6 @@ import (
 )
 
 const maxFrames = 120
-
-// openViewer is a variable so tests do not start a daemon or a browser.
-var openViewer = viewer.Open
 
 // runCmd fetches a live challenge, runs the team's program on its script,
 // submits the rendered answer and prints the score.
@@ -79,7 +72,7 @@ func runPuzzle(puzzle string, argv []string, stdout, stderr io.Writer) error {
 	return nil
 }
 
-// animateRun is best effort: the submission has already happened, so a viewer
+// animateRun is best effort: the submission has already happened, so a page
 // or GIF problem is a warning and never changes the exit code.
 func animateRun(puzzle string, size int, answer, summary, scriptText string, argv []string, stdout, stderr io.Writer) {
 	s, err := script.Parse(scriptText)
@@ -92,47 +85,23 @@ func animateRun(puzzle string, size int, answer, summary, scriptText string, arg
 		ID: puzzle, Title: "Puzzle " + puzzle, Size: size, Answer: answer,
 		Summary: summary, FrameCount: len(plan.Frames), IntervalMs: 100,
 	}
-	ctx, sess, done := animationSession("run", []viewer.Card{card}, stderr)
-	defer done()
-	fmt.Fprintf(stdout, "Animating %d frames…\n", len(plan.Frames))
-	gifPath := "hth-run-" + puzzle + ".gif"
-	if _, err := animate.Animate(ctx, argv, plan, size, answer, puzzle, sess, gifPath); err != nil {
-		if ctx.Err() != nil {
-			return
-		}
+	gifPath, err := outputPath("hth-run-" + puzzle + ".gif")
+	if err != nil {
 		fmt.Fprintf(stderr, "hth: gif: %s\n", oneLine(err.Error()))
 		return
 	}
-	fmt.Fprintf(stdout, "Saved %s\n", gifPath)
-}
-
-// openSession opens a viewer publication. A failure prints a warning; the
-// session is nil when there is no viewer at all, which every caller handles.
-func openSession(kind string, cards []viewer.Card, stderr io.Writer) *viewer.Session {
-	pub := viewer.Publication{ID: strconv.FormatInt(time.Now().UnixNano(), 36), Kind: kind, Cards: cards}
-	sess, err := openViewer(pub)
-	if err != nil {
-		fmt.Fprintf(stderr, "hth: viewer: %s\n", oneLine(err.Error()))
-	}
-	return sess
-}
-
-// animationSession opens the viewer (nil when unavailable) and returns a
-// context cancelled by Ctrl-C. The returned func releases both.
-// interruptContext is cancelled by Ctrl-C; tests replace it.
-var interruptContext = notifyInterrupt
-
-func notifyInterrupt() (context.Context, context.CancelFunc) {
-	return signal.NotifyContext(context.Background(), os.Interrupt)
-}
-
-func animationSession(kind string, cards []viewer.Card, stderr io.Writer) (context.Context, *viewer.Session, func()) {
-	sess := openSession(kind, cards, stderr)
+	page := viewer.NewPage("run", []viewer.Card{card})
 	ctx, stop := interruptContext()
-	return ctx, sess, func() {
-		stop()
-		if sess != nil {
-			sess.Close()
-		}
+	defer stop()
+	fmt.Fprintf(stdout, "Animating %d frames…\n", len(plan.Frames))
+	_, err = animate.Animate(ctx, argv, plan, size, answer, puzzle, page, gifPath)
+	if ctx.Err() != nil {
+		return
 	}
+	if err != nil {
+		fmt.Fprintf(stderr, "hth: gif: %s\n", oneLine(err.Error()))
+	} else {
+		fmt.Fprintf(stdout, "Saved %s\n", gifPath)
+	}
+	savePage(page, "hth-run-"+puzzle+".html", stdout, stderr)
 }

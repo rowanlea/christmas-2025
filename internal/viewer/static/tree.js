@@ -44,20 +44,13 @@ function gridSize(size) {
   return 0;
 }
 
-export async function loadArt(baseUrl, size) {
+// art maps a grid size to its background (a data URL) and bulb table.
+async function loadArt(art, size) {
   const grid = gridSize(size);
-  if (grid) {
-    try {
-      const [background, res] = await Promise.all([
-        loadImage(`${baseUrl}/art/tree-${grid}.png`),
-        fetch(`${baseUrl}/art/bulbs-${grid}.json`),
-      ]);
-      if (background && res.ok) {
-        return { background, bulbs: await res.json() };
-      }
-    } catch (e) {
-      // fall through to the plain layout
-    }
+  const a = grid && art[grid];
+  if (a) {
+    const background = await loadImage(a.background);
+    if (background) return { background, bulbs: a.bulbs };
   }
   return { background: null, bulbs: layout(grid || size) };
 }
@@ -126,7 +119,7 @@ function stamp(ctx, sp, b) {
   ctx.drawImage(sp.canvas, b.x - sp.half, b.y - sp.half, 2 * sp.half, 2 * sp.half);
 }
 
-export function drawTree(ctx, art, { states, time = 0, ringed = [] }) {
+function drawTree(ctx, art, { states, time = 0, ringed = [] }) {
   const scale = ctx.canvas.width / CANVAS;
   ctx.save();
   ctx.setTransform(scale, 0, 0, scale, 0, 0);

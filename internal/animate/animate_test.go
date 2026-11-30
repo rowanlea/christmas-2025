@@ -5,11 +5,9 @@ import (
 	"encoding/json"
 	"image"
 	"image/gif"
-	"net/http"
-	"net/http/httptest"
-	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -151,49 +149,32 @@ func TestAnimateCaptionsTheFinalFrameAfterATrailingSkip(t *testing.T) {
 	}
 }
 
-// viewerWithTab serves a viewer daemon with one connected tab, so Open does
-// not launch a browser, and returns its address.
-func viewerWithTab(t *testing.T) string {
-	t.Helper()
-	srv := httptest.NewServer(viewer.Handler())
-	t.Cleanup(srv.Close)
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/events", nil)
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { resp.Body.Close() })
-	u, _ := url.Parse(srv.URL)
-	t.Setenv("HTH_VIEWER_PORT", u.Port())
-	return srv.URL
-}
-
 func TestAnimateTellsTheViewerAboutAFailedFrameAndItsSkip(t *testing.T) {
-	base := viewerWithTab(t)
-	sess, err := viewer.Open(viewer.Publication{ID: "p", Kind: "run", Cards: []viewer.Card{{ID: "c", Size: size}}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	page := viewer.NewPage("run", []viewer.Card{{ID: "c", Size: size}})
 	p := plan(t, 4, 120)
 	p.Frames[1].SkippedBefore = 7 // frame 1 is "SIZE 5\nSTEP\nSTEP\n", which fail-lines 3 rejects
 	p.SkippedAtEnd = 5
-	if _, err := Animate(context.Background(), []string{programtest.FakePath(t), "fail-lines", "3"}, p, size, strings.Repeat("K", 15), "c", sess, filepath.Join(t.TempDir(), "a.gif")); err != nil {
+	if _, err := Animate(context.Background(), []string{programtest.FakePath(t), "fail-lines", "3"}, p, size, strings.Repeat("K", 15), "c", page, filepath.Join(t.TempDir(), "a.gif")); err != nil {
 		t.Fatal(err)
 	}
-	sess.Close()
 
-	resp, err := http.Get(base + "/latest")
+	path := filepath.Join(t.TempDir(), "a.html")
+	if err := page.Write(path); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	m := regexp.MustCompile(`(?s)id="hth-data">(.*?)</script>`).FindSubmatch(b)
+	if m == nil {
+		t.Fatal("page has no frame data")
+	}
 	var latest struct {
 		Frames []viewer.FrameEvent
 		Done   []viewer.DoneEvent
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&latest); err != nil {
+	if err := json.Unmarshal(m[1], &latest); err != nil {
 		t.Fatal(err)
 	}
 	if len(latest.Frames) != 4 {

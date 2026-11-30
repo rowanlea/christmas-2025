@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -27,5 +28,10 @@ func TestHthTestReportsFailures(t *testing.T) {
 	}
 	if !strings.Contains(s, "FAIL worked-example: wrong bulbs at (0,0)") {
 		t.Errorf("missing diff line in %q", s)
+	}
+	for _, name := range []string{"hth-test-worked-example.gif", "hth-test.html"} {
+		if _, err := os.Stat(filepath.Join("outputs", name)); err != nil {
+			t.Errorf("%s not written: %v", name, err)
+		}
 	}
 }

@@ -71,26 +71,31 @@ func animateExamples(exs []examples.Example, answers, summaries []string, argv [
 		plans[i] = script.Sample(s, maxFrames)
 		cards[i].FrameCount = len(plans[i].Frames)
 	}
-	ctx, sess, done := animationSession("test", cards, stderr)
-	defer done()
+	page := viewer.NewPage("test", cards)
+	ctx, stop := interruptContext()
+	defer stop()
 	for i, ex := range exs {
 		if answers[i] == "" {
-			if sess != nil {
-				sess.Done(ex.Name, 0)
-			}
+			page.Done(ex.Name, 0)
 			continue
 		}
 		fmt.Fprintf(stdout, "Animating %s: %d frames…\n", ex.Name, len(plans[i].Frames))
-		gifPath := "hth-test-" + ex.Name + ".gif"
-		if _, err := animate.Animate(ctx, argv, plans[i], ex.Size, answers[i], ex.Name, sess, gifPath); err != nil {
-			if ctx.Err() != nil {
-				return
-			}
+		gifPath, err := outputPath("hth-test-" + ex.Name + ".gif")
+		if err == nil {
+			_, err = animate.Animate(ctx, argv, plans[i], ex.Size, answers[i], ex.Name, page, gifPath)
+		} else {
+			page.Done(ex.Name, 0) // the page still shows the final tree
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		if err != nil {
 			fmt.Fprintf(stderr, "hth: gif: %s\n", oneLine(err.Error()))
 			continue
 		}
 		fmt.Fprintf(stdout, "Saved %s\n", gifPath)
 	}
+	savePage(page, "hth-test.html", stdout, stderr)
 }
 
 // checkExample returns "" when the program's answer matches, else the failure

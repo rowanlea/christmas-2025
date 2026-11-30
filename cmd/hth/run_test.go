@@ -4,11 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"image/png"
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,7 +18,6 @@ import (
 
 	"hth/internal/api"
 	"hth/internal/program/programtest"
-	"hth/internal/viewer"
 )
 
 type fakeAPI struct {
@@ -196,8 +195,29 @@ func (f *fakeAPI) scriptText() string {
 	return "SIZE 16\n"
 }
 
+// opened records the pages hth asked the browser to open.
+var opened struct {
+	sync.Mutex
+	paths []string
+}
+
+func stubBrowser(path string) error {
+	opened.Lock()
+	opened.paths = append(opened.paths, path)
+	opened.Unlock()
+	return nil
+}
+
+func openedPages() []string {
+	opened.Lock()
+	defer opened.Unlock()
+	return append([]string(nil), opened.paths...)
+}
+
 func TestMain(m *testing.M) {
-	openViewer = func(viewer.Publication) (*viewer.Session, error) { return nil, nil }
+	openPage = stubBrowser
+	// Tests run in a temporary working folder, so outputs land there.
+	outputsDir = func() (string, error) { return "outputs", nil }
 	os.Exit(m.Run())
 }
 
@@ -209,7 +229,7 @@ func TestRunSubmitsBeforeAnimating(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("code = %d, stderr %q", code, errs)
 	}
-	for _, want := range []string{"Animating 3 frames…", "Saved hth-run-1.1.gif"} {
+	for _, want := range []string{"Animating 3 frames…", "Saved " + filepath.Join("outputs", "hth-run-1.1.gif")} {
 		if !strings.Contains(out, want) {
 			t.Errorf("stdout missing %q: %q", want, out)
 		}
@@ -240,26 +260,38 @@ func TestRunSubmitsBeforeAnimating(t *testing.T) {
 	}
 }
 
-func TestRunSucceedsWhenViewerFails(t *testing.T) {
-	openViewer = viewer.Open
-	t.Cleanup(func() { openViewer = func(viewer.Publication) (*viewer.Session, error) { return nil, nil } })
-	html := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html")
-		io.WriteString(w, "<html>not hth</html>")
-	}))
-	t.Cleanup(html.Close)
-	u, _ := url.Parse(html.URL)
-	t.Setenv("HTH_VIEWER_PORT", u.Port())
+func TestRunSavesAndOpensThePage(t *testing.T) {
+	setup(t, &fakeAPI{})
+	before := len(openedPages())
+	code, out, errs := runCapture("run", "1.1", "--", programtest.FakePath(t), "echo-k")
+	if code != 0 {
+		t.Fatalf("code = %d, stderr %q", code, errs)
+	}
+	page := filepath.Join("outputs", "hth-run-1.1.html")
+	if !strings.Contains(out, "Saved "+page) {
+		t.Errorf("stdout = %q", out)
+	}
+	if b, err := os.ReadFile(page); err != nil || !strings.Contains(string(b), `"answer":"`) {
+		t.Errorf("page not written with the answer: %v", err)
+	}
+	if got := openedPages()[before:]; len(got) != 1 || got[0] != page {
+		t.Errorf("opened %v, want [%s]", got, page)
+	}
+}
+
+func TestRunSucceedsWhenTheBrowserFails(t *testing.T) {
+	openPage = func(string) error { return errors.New("no browser") }
+	t.Cleanup(func() { openPage = stubBrowser })
 	setup(t, &fakeAPI{})
 	code, _, errs := runCapture("run", "1.1", "--", programtest.FakePath(t), "echo-k")
 	if code != 0 {
 		t.Fatalf("code = %d, stderr %q", code, errs)
 	}
-	if !strings.Contains(errs, "hth: viewer:") {
+	if !strings.Contains(errs, "hth: viewer: no browser") {
 		t.Errorf("stderr = %q", errs)
 	}
-	if _, err := os.Stat("hth-run-1.1.gif"); err != nil {
-		t.Errorf("gif not written: %v", err)
+	if _, err := os.Stat(filepath.Join("outputs", "hth-run-1.1.html")); err != nil {
+		t.Errorf("page not written: %v", err)
 	}
 }
 
@@ -271,11 +303,15 @@ func TestRunInterruptedWhileAnimatingStaysQuiet(t *testing.T) {
 	}
 	t.Cleanup(func() { interruptContext = notifyInterrupt })
 	setup(t, &fakeAPI{})
+	before := len(openedPages())
 	code, _, errs := runCapture("run", "1.1", "--", programtest.FakePath(t), "echo-k")
 	if code != 0 {
 		t.Fatalf("code = %d, stderr %q", code, errs)
 	}
 	if strings.Contains(errs, "gif") {
 		t.Errorf("stderr = %q, want no gif warning after Ctrl-C", errs)
+	}
+	if got := openedPages()[before:]; len(got) != 0 {
+		t.Errorf("opened %v after Ctrl-C", got)
 	}
 }

@@ -48,13 +48,13 @@ Each puzzle is scored on the share of bulbs your render gets right. Reaching 80%
 
 After a run is submitted, `hth` makes up to 120 extra runs of your program on cut-down versions of the script and turns each answer into a frame, then adds the final tree. A slow emulator therefore animates slowly, but the animation never affects your score. A frame run that fails or takes over 10 seconds is skipped. Each frame run is a separate run of your program, at most 8 at a time.
 
-GIFs are written to the current folder, at 600 x 600:
+GIFs are written at 600 x 600 to an `outputs` folder beside the `hth` binary, so they stay in your copy of the repo wherever you run `hth` from:
 
 - `hth run`: `hth-run-<puzzle>.gif`
 - `hth test`: `hth-test-<example>.gif`
 - `hth show`: `hth-show-<file base name>.gif`
 
-A local viewer page also opens in your browser while the animation plays. If the viewer cannot start, you get a one-line warning and the run still submits and writes the GIF. Live puzzles never show an expected tree.
+When the animation is done, `hth` also saves a viewer page in the same folder (`hth-run-<puzzle>.html`, `hth-test.html` or `hth-show-<file base name>.html`) and opens it in your browser. The page is a single self-contained file, so it works offline and you can reopen it later. If the browser cannot be opened, you get a one-line warning and the run still counts. Live puzzles never show an expected tree.
 
 ## Light shows
 
@@ -62,7 +62,6 @@ A perfect score on Secret Santa (7.1) unlocks light shows. A show is a script of
 
 ## Troubleshooting
 
-- **Viewer port in use.** The viewer listens on port 47474. Set `HTH_VIEWER_PORT` to use another port.
 - **Windows and wrapper commands.** When a run times out, `hth` stops the process it started. If that process is a wrapper such as `npm` or a `.cmd` script, Windows may leave the real program running. Call the interpreter directly (`node emulator.js`, not `npm start`).
 - **`403`.** The puzzle is locked. Reach 80% on the previous puzzle first. For shows, get full marks on 7.1.
 - **`410`.** The challenge expired (challenges last 5 minutes). Run the command again for a fresh one.

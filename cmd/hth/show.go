@@ -82,11 +82,15 @@ func showFile(path string, argv []string, stdout, stderr io.Writer) error {
 		ID: base, Title: "Show " + base, Size: showSize, Answer: answer,
 		FrameCount: len(plan.Frames), IntervalMs: 1000 / showFPS,
 	}
-	ctx, sess, done := animationSession("show", []viewer.Card{card}, stderr)
-	defer done()
+	gifPath, err := outputPath("hth-show-" + base + ".gif")
+	if err != nil {
+		return err
+	}
+	page := viewer.NewPage("show", []viewer.Card{card})
+	ctx, stop := interruptContext()
+	defer stop()
 	fmt.Fprintf(stdout, "Animating %d frames…\n", len(plan.Frames))
-	gifPath := "hth-show-" + base + ".gif"
-	kept, err := animate.Animate(ctx, argv, plan, showSize, answer, base, sess, gifPath)
+	kept, err := animate.Animate(ctx, argv, plan, showSize, answer, base, page, gifPath)
 	if ctx.Err() != nil {
 		return errInterrupted
 	}
@@ -95,6 +99,7 @@ func showFile(path string, argv []string, stdout, stderr io.Writer) error {
 	} else {
 		fmt.Fprintf(stdout, "Saved %s\n", gifPath)
 	}
+	savePage(page, "hth-show-"+base+".html", stdout, stderr)
 
 	frames := kept
 	if len(kept) == 0 || kept[len(kept)-1] != answer {
