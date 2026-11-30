@@ -4,7 +4,7 @@
 
 ## Install
 
-Download the zip for your machine from the GitHub release (`hth-darwin-arm64.zip`, `hth-darwin-amd64.zip`, `hth-linux-amd64.zip`, `hth-linux-arm64.zip` or `hth-windows-amd64.zip`), unzip it, and put `hth` (`hth.exe` on Windows) on your `PATH`. The zip also holds `examples/`, `stubs/`, `docs/spec.md` and this README.
+Download the zip for your machine from the GitHub release (`hth-darwin-arm64.zip`, `hth-darwin-amd64.zip`, `hth-linux-amd64.zip`, `hth-linux-arm64.zip` or `hth-windows-amd64.zip`) and unzip it. Work from the unzipped folder: it holds the `hth` binary (`hth.exe` on Windows) with `examples/`, `stubs/`, `docs/spec.md` and this README, and `hth` saves its output beside itself in that folder. You don't need to put `hth` on your `PATH`.
 
 On macOS the binary is unsigned, so clear the quarantine flag once:
 
@@ -12,7 +12,7 @@ On macOS the binary is unsigned, so clear the quarantine flag once:
 xattr -d com.apple.quarantine hth
 ```
 
-Check it works with `hth --version`.
+Check it works from that folder with `./hth --version` (`.\hth.exe --version` on Windows). The commands below are written as `hth`; type `./hth` or `.\hth.exe` in their place.
 
 ## Commands
 
@@ -22,6 +22,7 @@ hth test <dir> -- <command...>
 hth run <puzzle> -- <command...>
 hth show <file> -- <command...>
 hth --version
+hth --help
 ```
 
 - `hth login <team>` registers a new team and saves its secret. To join an existing team, pass `--secret`. The config is stored in your user config folder as `hth/config.json`.
