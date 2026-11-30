@@ -84,12 +84,12 @@ func TestFixturesUpToDate(t *testing.T) {
 	})
 }
 
-func checkFixture(t *testing.T, name, line string, png []byte) {
+func checkFixture(t *testing.T, name, line string, got []byte) {
 	t.Helper()
 	pngPath := filepath.Join("testdata", name+".png")
 	txtPath := filepath.Join("testdata", name+".txt")
 	if *update {
-		if err := os.WriteFile(pngPath, png, 0o644); err != nil {
+		if err := os.WriteFile(pngPath, got, 0o644); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(txtPath, []byte(line), 0o644); err != nil {
@@ -101,7 +101,7 @@ func checkFixture(t *testing.T, name, line string, png []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(want, png) {
+	if !samePixels(t, want, got) {
 		t.Errorf("%s is stale; run go test ./internal/tree -update", pngPath)
 	}
 	txt, err := os.ReadFile(txtPath)
@@ -110,5 +110,50 @@ func checkFixture(t *testing.T, name, line string, png []byte) {
 	}
 	if string(txt) != line {
 		t.Errorf("%s does not match the expected line", txtPath)
+	}
+}
+
+// samePixels compares decoded images rather than PNG bytes, because the
+// compressed bytes change between Go versions even when the pixels do not.
+func samePixels(t *testing.T, a, b []byte) bool {
+	t.Helper()
+	decode := func(data []byte) *image.NRGBA {
+		img, err := png.Decode(bytes.NewReader(data))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := image.NewNRGBA(img.Bounds())
+		for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+			for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+				out.Set(x, y, img.At(x, y))
+			}
+		}
+		return out
+	}
+	ia, ib := decode(a), decode(b)
+	return ia.Bounds() == ib.Bounds() && bytes.Equal(ia.Pix, ib.Pix)
+}
+
+func TestSamePixelsIgnoresPNGEncoding(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
+	img.Set(1, 2, color.NRGBA{R: 255, A: 255})
+	encode := func(level png.CompressionLevel, m image.Image) []byte {
+		var buf bytes.Buffer
+		if err := (&png.Encoder{CompressionLevel: level}).Encode(&buf, m); err != nil {
+			t.Fatal(err)
+		}
+		return buf.Bytes()
+	}
+	best := encode(png.BestCompression, img)
+	none := encode(png.NoCompression, img)
+	if bytes.Equal(best, none) {
+		t.Fatal("encodings should differ for this test to mean anything")
+	}
+	if !samePixels(t, best, none) {
+		t.Error("same pixels with different encodings should match")
+	}
+	img.Set(3, 3, color.NRGBA{G: 255, A: 255})
+	if samePixels(t, best, encode(png.BestCompression, img)) {
+		t.Error("different pixels should not match")
 	}
 }
