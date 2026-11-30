@@ -18,7 +18,31 @@ const usage = `usage:
   hth test <dir> -- <command…>
   hth show <file> -- <command…>
   hth --version
+  hth --help
 `
+
+// help is printed by hth --help; usage is printed alongside errors.
+var help = usage + `
+Commands:
+  login   Register a new team, or join an existing one with --secret.
+          The team, secret and server are saved in your hth config.
+  run     Fetch a challenge, pipe it to your program, submit the answer
+          and print the score.
+  test    Run your program on the worked examples in <dir> without
+          submitting, and compare with the expected answers.
+  show    Upload a light show (unlocked by full marks on Secret Santa).
+
+Server:
+  The default server is ` + api.DefaultServer + `.
+  Use hth login <team> --server URL to use another one. The server is
+  remembered for later commands and logins until you pass --server again.
+
+Output:
+  GIFs and viewer pages are saved to the outputs folder beside the hth
+  binary, and each viewer page opens in your browser.
+`
+
+const loginUsage = "usage: hth login <team> [--secret S] [--server URL]\n"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
@@ -32,6 +56,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "--version", "version":
 		fmt.Fprintln(stdout, version)
+		return 0
+	case "--help", "-h", "help":
+		fmt.Fprint(stdout, help)
 		return 0
 	case "login":
 		return login(args[1:], stdout, stderr)
@@ -65,11 +92,18 @@ func splitProgram(args []string) (own, program []string, ok bool) {
 func login(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("login", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	secret := fs.String("secret", "", "team secret (skips registration)")
-	server := fs.String("server", "", "server URL")
+	fs.Usage = func() {
+		fmt.Fprint(stderr, loginUsage)
+		fs.PrintDefaults()
+	}
+	secret := fs.String("secret", "", "join an existing team with its secret instead of registering")
+	server := fs.String("server", "", "server URL, remembered for later commands (default "+api.DefaultServer+")")
 	var teams []string
 	for len(args) > 0 {
 		if err := fs.Parse(args); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return 0
+			}
 			return 2
 		}
 		args = fs.Args()

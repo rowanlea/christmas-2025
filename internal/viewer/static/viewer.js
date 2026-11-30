@@ -23,10 +23,13 @@ function makeCanvas() {
 function pane(label, canvas) {
   const p = document.createElement('div');
   p.className = 'pane';
-  const l = document.createElement('span');
-  l.className = 'label';
-  l.textContent = label;
-  p.append(canvas, l);
+  p.append(canvas);
+  if (label) {
+    const l = document.createElement('span');
+    l.className = 'label';
+    l.textContent = label;
+    p.append(l);
+  }
   return p;
 }
 

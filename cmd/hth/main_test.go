@@ -105,3 +105,31 @@ func TestLoginReplacesACorruptConfig(t *testing.T) {
 		t.Fatalf("cfg %+v", cfg)
 	}
 }
+
+func TestHelpDescribesCommandsAndServer(t *testing.T) {
+	for _, arg := range []string{"--help", "-h", "help"} {
+		code, out, errs := runCapture(arg)
+		if code != 0 || errs != "" {
+			t.Fatalf("%s: code %d stderr %q", arg, code, errs)
+		}
+		for _, want := range []string{"hth login <team>", "hth run <puzzle> -- <command…>", api.DefaultServer, "--server", "remembered", "outputs"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s: help missing %q in %q", arg, want, out)
+			}
+		}
+	}
+}
+
+func TestLoginHelpShowsTheTeamArgument(t *testing.T) {
+	for _, arg := range []string{"--help", "-h"} {
+		code, _, errs := runCapture("login", arg)
+		if code != 0 {
+			t.Fatalf("%s: code %d", arg, code)
+		}
+		for _, want := range []string{"usage: hth login <team> [--secret S] [--server URL]", "-secret", "-server", api.DefaultServer} {
+			if !strings.Contains(errs, want) {
+				t.Errorf("%s: login help missing %q in %q", arg, want, errs)
+			}
+		}
+	}
+}
