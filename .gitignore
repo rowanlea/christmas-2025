@@ -5,3 +5,4 @@
 hth-*.gif
 stubs/csharp/bin/
 stubs/csharp/obj/
+*.syso

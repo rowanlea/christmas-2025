@@ -10,8 +10,6 @@ import (
 	"hth/internal/api"
 )
 
-var version = "dev"
-
 const usage = `usage:
   hth login <team> [--secret S] [--server URL]
   hth run <puzzle> -- <command…>
@@ -54,7 +52,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	switch args[0] {
 	case "--version", "version":
-		fmt.Fprintln(stdout, version)
+		fmt.Fprintln(stdout, buildVersionLine())
 		return 0
 	case "--help", "-h", "help":
 		fmt.Fprint(stdout, help)

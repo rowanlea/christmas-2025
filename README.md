@@ -64,6 +64,8 @@ A perfect score on Secret Santa (7.1) unlocks light shows. A show is a script of
 
 ## Troubleshooting
 
+When you ask for help, include the output of `hth --version`. It names the release, the commit it was built from and your platform.
+
 - **Windows and wrapper commands.** When a run times out, `hth` stops the process it started. If that process is a wrapper such as `npm` or a `.cmd` script, Windows may leave the real program running. Call the interpreter directly (`node emulator.js`, not `npm start`).
 - **`403`.** The puzzle is locked. Reach 80% on the previous puzzle first. For shows, get full marks on 7.1.
 - **`410`.** The challenge expired (challenges last 5 minutes). Run the command again for a fresh one.
