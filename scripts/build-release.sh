@@ -40,7 +40,9 @@ for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64; d
   CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$TAG" -o "$stage/$exe" ./cmd/hth
 
   stamp=$(go version -m "$stage/$exe")
-  for want in "vcs.revision=" "vcs.modified=false" "-X main.version=$TAG"; do
+  # -trimpath leaves -ldflags out of the build info, so the tag is checked by
+  # running the linux/amd64 binary at the end instead.
+  for want in "vcs.revision=" "vcs.modified=false"; do
     if ! grep -qF -- "$want" <<<"$stamp"; then
       echo "$os/$arch binary is missing $want in its build info" >&2
       exit 1
