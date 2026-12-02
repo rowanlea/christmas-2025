@@ -59,3 +59,21 @@ func TestLoadConfigNamesTheFileWhenItIsCorrupt(t *testing.T) {
 		}
 	}
 }
+
+func TestConfigSitsBesideTheExecutable(t *testing.T) {
+	t.Setenv("HTH_CONFIG", "")
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if real, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = real
+	}
+	got, err := configPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(filepath.Dir(exe), "hth-config.json"); got != want {
+		t.Fatalf("config path %q, want %q", got, want)
+	}
+}

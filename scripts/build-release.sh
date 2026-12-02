@@ -31,7 +31,10 @@ go run "$WINRES" simply \
   --copyright "Codurance"
 trap 'rm -f cmd/hth/rsrc_windows_*.syso' EXIT
 
-for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64; do
+# Each target is GOOS/GOARCH=zip name, named for the machine it runs on.
+for target in darwin/arm64=macos-apple-silicon darwin/amd64=macos-intel linux/amd64=linux-x64 linux/arm64=linux-arm64 windows/amd64=windows-x64; do
+  name=${target#*=}
+  target=${target%=*}
   os=${target%/*}
   arch=${target#*/}
   exe=hth
@@ -57,12 +60,12 @@ for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64; d
   mkdir "$stage/docs"
   cp docs/spec.md "$stage/docs/spec.md"
   rm -rf "$stage/stubs/csharp/bin" "$stage/stubs/csharp/obj" "$stage/stubs/stubs_test.go"
-  (cd "$stage" && zip -qr "$root/dist/hth-$os-$arch.zip" .)
+  (cd "$stage" && zip -qr "$root/dist/hth-$name.zip" .)
 done
 
 if [ "$(go env GOOS)/$(go env GOARCH)" = linux/amd64 ]; then
   check=$(mktemp -d)
-  unzip -q dist/hth-linux-amd64.zip hth -d "$check"
+  unzip -q dist/hth-linux-x64.zip hth -d "$check"
   line=$("$check/hth" --version)
   echo "$line"
   case $line in

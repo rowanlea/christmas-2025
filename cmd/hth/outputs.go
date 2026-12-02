@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"path/filepath"
 
+	"hth/internal/api"
 	"hth/internal/viewer"
 )
 
@@ -17,14 +18,11 @@ var outputsDir = defaultOutputsDir
 // defaultOutputsDir is the outputs folder beside the hth executable, so the
 // files land in the team's copy of the repo wherever hth is run from.
 func defaultOutputsDir() (string, error) {
-	exe, err := os.Executable()
+	dir, err := api.ExecutableDir()
 	if err != nil {
 		return "", err
 	}
-	if real, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = real
-	}
-	return filepath.Join(filepath.Dir(exe), "outputs"), nil
+	return filepath.Join(dir, "outputs"), nil
 }
 
 // outputPath returns the path of name in the outputs folder, creating the folder.

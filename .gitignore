@@ -1,6 +1,7 @@
 /dist/
 /hth
 /hth.exe
+/hth-config.json
 /outputs/
 hth-*.gif
 stubs/csharp/bin/

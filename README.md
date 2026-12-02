@@ -4,7 +4,17 @@
 
 ## Install
 
-Download the zip for your machine from the GitHub release (`hth-darwin-arm64.zip`, `hth-darwin-amd64.zip`, `hth-linux-amd64.zip`, `hth-linux-arm64.zip` or `hth-windows-amd64.zip`) and unzip it. Work from the unzipped folder: it holds the `hth` binary (`hth.exe` on Windows) with `examples/`, `stubs/`, `docs/spec.md` and this README, and `hth` saves its output beside itself in that folder. You don't need to put `hth` on your `PATH`.
+Download the zip for your machine from the GitHub release and unzip it:
+
+- `hth-macos-apple-silicon.zip`: Macs with an M1 or later chip
+- `hth-macos-intel.zip`: Macs with an Intel chip
+- `hth-windows-x64.zip`: Windows
+- `hth-linux-x64.zip`: most Linux PCs and laptops
+- `hth-linux-arm64.zip`: ARM Linux, such as a Raspberry Pi
+
+If you're not sure which Mac you have, Apple menu > About This Mac shows the chip.
+
+Work from the unzipped folder. It holds the `hth` binary (`hth.exe` on Windows) with `examples/`, `stubs/`, `docs/spec.md` and this README, and `hth` saves its config and output beside itself in that folder. You don't need to put `hth` on your `PATH`.
 
 On macOS the binary is unsigned, so clear the quarantine flag once:
 
@@ -25,7 +35,7 @@ hth --version
 hth --help
 ```
 
-- `hth login <team>` registers a new team and saves its secret. To join an existing team, pass `--secret`. The config is stored in your user config folder as `hth/config.json`.
+- `hth login <team>` registers a new team and saves its secret. To join an existing team, pass `--secret`. The team, secret and server are saved in `hth-config.json` beside the `hth` binary. Keep that file to yourself: anyone with the secret can submit as your team.
 - `hth login` uses the event server, `https://lscc.lifeatcodurance.com/`, unless you pass `--server <url>`. The other commands use the server from your last login, so after trying a local server, log in again without `--server` to go back to the event server.
 - `hth test examples -- <cmd>` runs your program on the worked example in `examples/` and reports whether the tree matches.
 - `hth run <puzzle> -- <cmd>` fetches a live challenge for a puzzle such as `3.2`, runs your program, and submits the answer.
@@ -36,6 +46,10 @@ Everything after `--` is your program's command line, for example `hth test exam
 ## Scoring and unlocks
 
 Each puzzle is scored on the share of bulbs your render gets right. Reaching 80% unlocks the next puzzle. A perfect tree earns 100 points, 80% to 99% earns `40 + 2 x (pct - 80)` points, and anything under 80% earns 0. Your best score per puzzle counts.
+
+## Team page
+
+Open <https://lscc.lifeatcodurance.com/team> and sign in with your team name and secret. It shows your next puzzle, your best score on each puzzle, and how to send a light show once you unlock one. Your secret is in `hth-config.json` beside the `hth` binary.
 
 ## Your program
 

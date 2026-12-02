@@ -20,15 +20,31 @@ type Config struct {
 	Secret string `json:"secret"`
 }
 
+// ExecutableDir is the folder holding the running hth binary, with symlinks
+// resolved. The config and the outputs folder live there, so everything hth
+// writes stays in the team's copy of the repo.
+func ExecutableDir() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if real, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = real
+	}
+	return filepath.Dir(exe), nil
+}
+
+// configPath is hth-config.json beside the binary, unless HTH_CONFIG names
+// another file.
 func configPath() (string, error) {
 	if p := os.Getenv("HTH_CONFIG"); p != "" {
 		return p, nil
 	}
-	dir, err := os.UserConfigDir()
+	dir, err := ExecutableDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "hth", "config.json"), nil
+	return filepath.Join(dir, "hth-config.json"), nil
 }
 
 // LoadConfig reads the saved config. A missing file yields an empty config
