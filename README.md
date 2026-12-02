@@ -39,7 +39,7 @@ Each puzzle is scored on the share of bulbs your render gets right. Reaching 80%
 
 ## Your program
 
-- The script arrives on stdin.
+- The script arrives on stdin, one instruction per line. Run the instructions in order, top to bottom. [Input and output](docs/spec.md#input-and-output) in the spec has the full rules.
 - Print exactly one answer line on stdout: one character from `RGBWK` per bulb, row by row from the star, left to right. A tree with `n` rows has `n(n+1)/2` bulbs.
 - You have 10 seconds per run.
 - stderr is shown to the team live, so print debugging there. Extra lines on stdout are rejected.

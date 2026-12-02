@@ -50,6 +50,8 @@ Script rules:
 - The first line is `SIZE n`, the number of rows. Rounds 1 to 6 use 16, and the worked example uses 3.
 - Each line holds one instruction. Tokens are uppercase and separated by single spaces. Blank lines and lines starting with `#` are ignored.
 - `REPEAT` opens a block and `END` closes it. Blocks can nest.
+- Instructions run one at a time, top to bottom, each acting on the tree as the previous one left it. A `REPEAT n` block runs its body n times, then execution continues after `END`.
+- Lines end with `\n` and are not indented, including inside blocks. The last line also ends with `\n`.
 
 The answer line holds one state character per bulb, read row by row from the star and left to right within each row. At 16 rows that is 136 characters, and in general it is n(n + 1)/2, with no separators or trailing whitespace.
 
