@@ -52,6 +52,20 @@ Then:
 - `400 ... must be 1-24 characters`: invalid name. A 400 on a valid name usually means it's taken. Ask for another, or whether they meant to join it with `--secret`.
 - A connection error means the server address is wrong or unreachable. Check it with them before retrying.
 
+Check their language is installed before setting anything up. `hth` itself needs nothing: it is a single self-contained binary, and submitting sends only the answer, never their code. But their program needs its language to run. Don't assume anything is installed. Run the version check for their chosen language:
+
+| Language | Check | Needs | Install (official) |
+| --- | --- | --- | --- |
+| Python | `python3 --version` (Windows: `python --version`, then `py --version`) | 3.8 or later | <https://www.python.org/downloads/> |
+| JavaScript | `node --version` | any current LTS | <https://nodejs.org/> |
+| Java | `java --version` | JDK 11 or later (runs a single `.java` file directly) | <https://adoptium.net/> |
+| C# | `dotnet --list-sdks` | an 8.0 SDK or later | <https://dotnet.microsoft.com/download> |
+| Go | `go version` | any recent Go | <https://go.dev/dl/> |
+
+- On macOS, `python3`, `java` and `git` can be placeholders that pop up an "install developer tools" or "install Java" dialog instead of running. If the check opens a dialog, prints that it needs to be installed, or reports no version, treat the language as missing.
+- If their language is missing, run the other checks quickly and tell them which of the five they already have. Suggest switching to one of those: it's the fastest way to start coding. If they'd rather install theirs, give the official link above and wait for them. Don't install anything yourself unless they explicitly ask you to.
+- If they're not sure which language to pick, recommend whichever is installed and they're most comfortable with. Python or JavaScript are the quickest to edit and run.
+
 Set up their program. Copy the stub into the hth folder (never overwrite an existing file without asking) so `stubs/` stays as a reference:
 
 | Language | Copy | Run command |
@@ -61,6 +75,8 @@ Set up their program. Copy the stub into the hth folder (never overwrite an exis
 | Java | `stubs/java/Emulator.java` to `Emulator.java` | `java Emulator.java` |
 | C# | `stubs/csharp/` to `emulator/` | `dotnet run --no-build --project emulator` (run `dotnet build emulator` after every edit) |
 | Go | `stubs/go/main.go` to `emulator/main.go` | `go run emulator/main.go` |
+
+Use the run command that matches what is installed. For example, on Windows use `python` or `py` if that is the one that answered the check.
 
 For their own language or project, ask for the command that runs it from the hth folder. It must read stdin and print one line to stdout. Call the interpreter directly (`node x.js`, not `npm start`).
 
@@ -131,6 +147,8 @@ Each time they ask:
 
 - macOS and Linux: `curl -s -H "X-Team-Name: $TEAM" -H "X-Unique-Key: $SECRET" "$SERVER/progress"`
 - Windows PowerShell: `Invoke-RestMethod -Uri "$server/progress" -Headers @{ "X-Team-Name" = $team; "X-Unique-Key" = $secret }`
+
+If that call fails (no `curl`, or a network error), don't stop. Use the last `Unlocked x.y` from earlier in this conversation, or `1.1` if they haven't submitted yet, or ask them which level their team page shows as next.
 
 The reply has `next` (the level to play, such as `"1.3"`), `showsUnlocked`, and `puzzles`, a list of `{id, status, percent}`. If `next` is empty, they've passed every level: congratulate them, and say light shows are unlocked (`./hth show <file> -- <run command>`, see "Light shows" in the README).
 
