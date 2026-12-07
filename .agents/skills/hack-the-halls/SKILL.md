@@ -48,7 +48,7 @@ Then:
 ./hth login <team> --secret <secret> [--server <url>]     # join a partner's team
 ```
 
-- For a new team, `hth` prints the line the partner should run. Show it, and tell them to send it to their partner directly, not in a public channel: anyone with the secret can submit as the team.
+- For a new team, `hth` prints the line the partner should run. Show it, and tell them to send it to their partner directly, not in a public channel: anyone with the secret can submit as the team. `hth` leaves the server off that line, so if they are not on the default event server, add `--server <url>` to it yourself. Otherwise the partner joins the event server instead.
 - `400 ... must be 1-24 characters`: invalid name. A 400 on a valid name usually means it's taken. Ask for another, or whether they meant to join it with `--secret`.
 - A connection error means the server address is wrong or unreachable. Check it with them before retrying.
 
