@@ -24,6 +24,10 @@ xattr -d com.apple.quarantine hth
 
 Check it works from that folder with `./hth --version` (`.\hth.exe --version` on Windows). The commands below are written as `hth`; type `./hth` or `.\hth.exe` in their place.
 
+## With Claude Code
+
+If you use [Claude Code](https://claude.com/claude-code), start it in the unzipped folder and type `/hack-the-halls`. It signs your team up, explains the kata and the worked example, and sets up a starter program in your language. After that, write your code and say "submit" whenever you want to try your current level: it finds the level, runs `hth run`, and tells you your score and what to build next. It submits once per request and leaves your code to you unless you ask for help.
+
 ## Commands
 
 ```

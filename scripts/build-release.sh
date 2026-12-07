@@ -56,7 +56,7 @@ for target in darwin/arm64=macos-apple-silicon darwin/amd64=macos-intel linux/am
     exit 1
   fi
 
-  cp -r examples stubs README.md "$stage/"
+  cp -r examples stubs README.md .claude "$stage/"
   mkdir "$stage/docs"
   cp docs/spec.md "$stage/docs/spec.md"
   rm -rf "$stage/stubs/csharp/bin" "$stage/stubs/csharp/obj" "$stage/stubs/stubs_test.go"
