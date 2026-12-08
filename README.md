@@ -24,6 +24,17 @@ xattr -d com.apple.quarantine hth
 
 Check it works from that folder with `./hth --version` (`.\hth.exe --version` on Windows). The commands below are written as `hth`; type `./hth` or `.\hth.exe` in their place.
 
+## With a coding agent
+
+The zip includes a `hack-the-halls` agent skill. Start your agent in the unzipped folder and start the skill:
+
+- **Claude Code:** type `/hack-the-halls`.
+- **GitHub Copilot** (VS Code agent mode or Copilot CLI): ask it to "start Hack the Halls". It picks the skill up from its description.
+- **OpenAI Codex:** type `$hack-the-halls`, or pick it from `/skills`.
+- **Other agents:** ask it to "start Hack the Halls". `AGENTS.md` points it to the same instructions.
+
+It signs your team up, explains the kata and the worked example, and sets up a starter program in your language. After that, write your code and say "submit" whenever you want to try your current level: it finds the level, runs `hth run`, and tells you your score and what to build next. It submits once per request and leaves your code to you unless you ask for help.
+
 ## Commands
 
 ```

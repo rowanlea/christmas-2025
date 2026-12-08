@@ -56,7 +56,12 @@ for target in darwin/arm64=macos-apple-silicon darwin/amd64=macos-intel linux/am
     exit 1
   fi
 
-  cp -r examples stubs README.md "$stage/"
+  cp -r examples stubs README.md .agents "$stage/"
+  cp release/AGENTS.md "$stage/AGENTS.md"
+  # The session skill lives in .agents/skills (Codex and Copilot). Claude Code
+  # reads .claude/skills, so the zip carries a copy there too.
+  mkdir -p "$stage/.claude"
+  cp -r .agents/skills "$stage/.claude/skills"
   mkdir "$stage/docs"
   cp docs/spec.md "$stage/docs/spec.md"
   rm -rf "$stage/stubs/csharp/bin" "$stage/stubs/csharp/obj" "$stage/stubs/stubs_test.go"
