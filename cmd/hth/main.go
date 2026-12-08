@@ -11,7 +11,8 @@ import (
 )
 
 const usage = `usage:
-  hth login <team> [--secret S] [--server URL]
+  hth login <team>                 create a new team
+  hth login <team> --secret S      join your partner's team
   hth run <puzzle> -- <command…>
   hth test <dir> -- <command…>
   hth show <file> -- <command…>
@@ -22,8 +23,15 @@ const usage = `usage:
 // help is printed by hth --help; usage is printed alongside errors.
 var help = usage + `
 Commands:
-  login   Register a new team, or join an existing one with --secret.
-          The team, secret and server are saved in your hth config.
+  login   One person in a pair creates the team, with no --secret:
+            hth login <team>
+          The server makes up the team's secret and hth prints it, with
+          the line your partner should run. Your partner then joins with
+          that secret:
+            hth login <team> --secret S
+          Don't make up a secret yourself: --secret only joins a team that
+          already exists. Your team, secret and server are saved in
+          hth-config.json beside hth.
   run     Fetch a challenge, pipe it to your program, submit the answer
           and print the score.
   test    Run your program on the worked examples in <dir> without
@@ -39,7 +47,11 @@ Output:
   binary, and each viewer page opens in your browser.
 `
 
-const loginUsage = "usage: hth login <team> [--secret S] [--server URL]\n"
+const loginUsage = `usage:
+  hth login <team>                 create a new team
+  hth login <team> --secret S      join your partner's team
+Add --server URL to either to use a server other than the event server.
+`
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
@@ -93,7 +105,7 @@ func login(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stderr, loginUsage)
 		fs.PrintDefaults()
 	}
-	secret := fs.String("secret", "", "join an existing team with its secret instead of registering")
+	secret := fs.String("secret", "", "only to join your partner's team: the secret hth printed when they created it. Leave it out to create a new team")
 	server := fs.String("server", api.DefaultServer, "server URL, used by later commands until the next login")
 	var teams []string
 	for len(args) > 0 {

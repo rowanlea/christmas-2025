@@ -126,7 +126,7 @@ func TestLoginHelpShowsTheTeamArgument(t *testing.T) {
 		if code != 0 {
 			t.Fatalf("%s: code %d", arg, code)
 		}
-		for _, want := range []string{"usage: hth login <team> [--secret S] [--server URL]", "-secret", "-server", api.DefaultServer} {
+		for _, want := range []string{"hth login <team>                 create a new team", "hth login <team> --secret S      join your partner's team", "-secret", "-server", api.DefaultServer} {
 			if !strings.Contains(errs, want) {
 				t.Errorf("%s: login help missing %q in %q", arg, want, errs)
 			}

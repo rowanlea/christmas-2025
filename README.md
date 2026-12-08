@@ -1,98 +1,182 @@
 # Hack the Halls
 
-`hth` is the command-line harness for the Hack the Halls LSCC Christmas kata. It logs your team in, runs your program against puzzles, submits the answers, and renders light shows. The full kata spec is in [docs/spec.md](docs/spec.md).
+Tonight you and your partner write a program that controls a Christmas tree of lights. Your program reads a list of instructions, such as "paint this bulb red" or "rotate the tree", works out the colour of every bulb at the end, and prints the result as one letter per bulb.
 
-## Install
+`hth` is the tool that connects you to the game. It fetches puzzles, runs your program on them, and sends your answer to be scored. Any language works!
 
-Download the zip for your machine from the GitHub release and unzip it:
+The full rules are in [docs/spec.md](docs/spec.md).
 
-- `hth-macos-apple-silicon.zip`: Macs with an M1 or later chip
-- `hth-macos-intel.zip`: Macs with an Intel chip
-- `hth-windows-x64.zip`: Windows
-- `hth-linux-x64.zip`: most Linux PCs and laptops
-- `hth-linux-arm64.zip`: ARM Linux, such as a Raspberry Pi
+## Quick start
 
-If you're not sure which Mac you have, Apple menu > About This Mac shows the chip.
+### 1. Download hth
 
-Work from the unzipped folder. It holds the `hth` binary (`hth.exe` on Windows) with `examples/`, `stubs/`, `docs/spec.md` and this README, and `hth` saves its config and output beside itself in that folder. You don't need to put `hth` on your `PATH`.
+Download the zip for your machine from the [latest release](https://github.com/rowanlea/christmas-2025/releases/latest) and unzip it.
 
-On macOS the binary is unsigned, so clear the quarantine flag once:
+| Your machine | Zip |
+| --- | --- |
+| Mac with an M1 chip or later | `hth-macos-apple-silicon.zip` |
+| Mac with an Intel chip | `hth-macos-intel.zip` |
+| Windows | `hth-windows-x64.zip` |
+| Linux | `hth-linux-x64.zip` (Raspberry Pi and other ARM: `hth-linux-arm64.zip`) |
+
+Not sure which Mac you have? Apple menu > About This Mac shows the chip.
+
+Open a terminal **in the unzipped folder** and run every command from there. On a Mac, run this once first, because the download isn't signed:
 
 ```
 xattr -d com.apple.quarantine hth
 ```
 
-Check it works from that folder with `./hth --version` (`.\hth.exe --version` on Windows). The commands below are written as `hth`; type `./hth` or `.\hth.exe` in their place.
+Check it works:
 
-## With a coding agent
+```
+./hth --version
+```
 
-The zip includes a `hack-the-halls` agent skill. Start your agent in the unzipped folder and start the skill:
+The commands in this README start with `./hth`. **On Windows, type `.\hth.exe` instead.**
+
+### 2. Create your team
+
+**Only one of you creates the team.** Pick a name (1 to 24 letters, digits or hyphens) and run:
+
+```
+./hth login <team-name>
+```
+
+Don't add `--secret`. The server gives your team a secret, and `hth` prints it with a line for your partner, like this:
+
+```
+Logged in as elf-squad. Secret: 3f9a...
+Share this secret with your pair: hth login elf-squad --secret 3f9a...
+```
+
+Send that line to your partner directly, not in a public channel: anyone with the secret can submit as your team.
+
+**Your partner** joins with the same team name and that secret:
+
+```
+./hth login <team-name> --secret <secret>
+```
+
+If the name is taken, `hth login` fails with a `400`. Pick another name.
+
+### 3. Run the starter program
+
+The `stubs/` folder has a starter program for each language. Each one reads the instructions and prints an all-off tree. Run yours against the worked example:
+
+| Language | Command |
+| --- | --- |
+| Python | `./hth test examples -- python3 stubs/python/emulator.py` (Windows: `python`, not `python3`) |
+| JavaScript | `./hth test examples -- node stubs/javascript/emulator.js` |
+| Java | `./hth test examples -- java stubs/java/Emulator.java` |
+| C# | `dotnet build stubs/csharp`, then `./hth test examples -- dotnet run --no-build --project stubs/csharp` |
+| Go | `./hth test examples -- go run stubs/go/main.go` |
+
+The test **fails**, and that's expected: the starter doesn't do anything yet. If you see a result and a tree opens in your browser, your setup works.
+
+Using your own language? Everything after `--` is the command that starts your program, so any command works.
+
+### 4. Learn the rules
+
+Read these parts of the spec, in this order. They take about ten minutes:
+
+1. [The tree](docs/spec.md#the-tree): how bulbs are numbered.
+2. [Input and output](docs/spec.md#input-and-output): what your program reads and prints.
+3. [Worked example](docs/spec.md#worked-example): a small puzzle worked through by hand.
+4. [Instructions](docs/spec.md#instructions): what each instruction does.
+
+Skip the rest for now.
+
+### 5. Code and test
+
+Edit your starter program, then run the same `./hth test examples -- ...` command again. Repeat until it passes. The browser page shows your tree next to the expected one, with wrong bulbs ringed.
+
+Two rules for your program:
+
+- Print **only** the answer line on stdout. For debugging, print to stderr instead.
+- It must finish within 10 seconds.
+
+### 6. Submit a puzzle
+
+When you're ready, submit to puzzle 1.1, using the same command that starts your program:
+
+```
+./hth run 1.1 -- python3 stubs/python/emulator.py
+```
+
+`hth` fetches a fresh random puzzle, runs your program, submits the answer and prints your score. Score 80% or more to unlock the next puzzle (1.2, then 1.3 and so on). You can submit again as often as you like, and your best score counts.
+
+**Tip:** you don't need every instruction working before you submit. Puzzle 1.1 only uses `SET`. Get that working, submit it, then add the next instruction. The [Rounds](docs/spec.md#rounds) section says which instructions each puzzle uses.
+
+### See how you're doing
+
+Open <https://lscc.lifeatcodurance.com/team> and sign in with your team name and secret. It shows your next puzzle and your best score on each one. Your secret is in `hth-config.json` in the unzipped folder.
+
+## Using a coding agent
+
+The zip includes a `hack-the-halls` skill that does steps 1 to 4 for you. Start your agent in the unzipped folder, then:
 
 - **Claude Code:** type `/hack-the-halls`.
-- **GitHub Copilot** (VS Code agent mode or Copilot CLI): ask it to "start Hack the Halls". It picks the skill up from its description.
-- **OpenAI Codex:** type `$hack-the-halls`, or pick it from `/skills`.
-- **Other agents:** ask it to "start Hack the Halls". `AGENTS.md` points it to the same instructions.
+- **OpenAI Codex:** type `$hack-the-halls`.
+- **GitHub Copilot, or any other agent:** ask it to "start Hack the Halls".
 
-It signs your team up, explains the kata and the worked example, and sets up a starter program in your language. After that, write your code and say "submit" whenever you want to try your current level: it finds the level, runs `hth run`, and tells you your score and what to build next. It submits once per request and leaves your code to you unless you ask for help.
+It creates or joins your team, explains the rules and sets up a starter program. After that, write your code and say "submit" whenever you want to try your current puzzle. It tells you your score and what to build next. It won't write your code unless you ask.
 
-## Commands
+## Scoring
 
-```
-hth login <team> [--secret S] [--server URL]
-hth test <dir> -- <command...>
-hth run <puzzle> -- <command...>
-hth show <file> -- <command...>
-hth --version
-hth --help
-```
+Each puzzle is scored on how many bulbs you get right:
 
-- `hth login <team>` registers a new team and saves its secret. To join an existing team, pass `--secret`. The team, secret and server are saved in `hth-config.json` beside the `hth` binary. Keep that file to yourself: anyone with the secret can submit as your team.
-- `hth login` uses the event server, `https://lscc.lifeatcodurance.com/`, unless you pass `--server <url>`. The other commands use the server from your last login, so after trying a local server, log in again without `--server` to go back to the event server.
-- `hth test examples -- <cmd>` runs your program on the worked example in `examples/` and reports whether the tree matches.
-- `hth run <puzzle> -- <cmd>` fetches a live challenge for a puzzle such as `3.2`, runs your program, and submits the answer.
-- `hth show <file> -- <cmd>` runs your program on a light show script and publishes the result (see Light shows).
+| Bulbs right | Points |
+| --- | --- |
+| All of them | 100 |
+| 80% to 99% | 40 to 78 (2 points for every percent above 80) |
+| Under 80% | 0, and the next puzzle stays locked |
 
-Everything after `--` is your program's command line, for example `hth test examples -- python3 stubs/python/emulator.py`. Starter programs for Python, JavaScript, Java, C# and Go are in `stubs/`; `stubs/README.md` has the run command for each.
+## Reference
 
-## Scoring and unlocks
+### Commands
 
-Each puzzle is scored on the share of bulbs your render gets right. Reaching 80% unlocks the next puzzle. A perfect tree earns 100 points, 80% to 99% earns `40 + 2 x (pct - 80)` points, and anything under 80% earns 0. Your best score per puzzle counts.
+| Command | What it does |
+| --- | --- |
+| `./hth login <team>` | Create a new team |
+| `./hth login <team> --secret <secret>` | Join your partner's team |
+| `./hth test examples -- <command>` | Run your program on the worked example. Nothing is submitted |
+| `./hth run <puzzle> -- <command>` | Fetch a puzzle such as `3.2`, run your program and submit the answer |
+| `./hth show <file> -- <command>` | Publish a light show (see below) |
+| `./hth --version` | Show which version you have |
+| `./hth --help` | Show help |
 
-## Team page
+Your team, secret and server are saved in `hth-config.json` beside `hth`. Keep that file to yourself.
 
-Open <https://lscc.lifeatcodurance.com/team> and sign in with your team name and secret. It shows your next puzzle, your best score on each puzzle, and how to send a light show once you unlock one. Your secret is in `hth-config.json` beside the `hth` binary.
+### Your program's answer
 
-## Your program
+- The instructions arrive on stdin, one per line. Run them in order, top to bottom.
+- Print one line on stdout: one letter from `RGBWK` per bulb, row by row from the top, left to right. A tree with `n` rows has `n(n+1)/2` bulbs.
+- If your program exits with an error, nothing is submitted.
+- Windows line endings and trailing spaces are fine.
 
-- The script arrives on stdin, one instruction per line. Run the instructions in order, top to bottom. [Input and output](docs/spec.md#input-and-output) in the spec has the full rules.
-- Print exactly one answer line on stdout: one character from `RGBWK` per bulb, row by row from the star, left to right. A tree with `n` rows has `n(n+1)/2` bulbs.
-- You have 10 seconds per run.
-- stderr is shown to the team live, so print debugging there. Extra lines on stdout are rejected.
-- A non-zero exit submits nothing.
-- Trailing `\r`, spaces and tabs are trimmed before the answer is checked, so Windows line endings are fine.
+### Animations
 
-## Animations
+After each run, `hth` saves an animated GIF and a viewer page of your tree to the `outputs` folder and opens the page in your browser. To make the animation, it runs your program again on parts of the script, so a slow program animates slowly. The animation never affects your score.
 
-After a run is submitted, `hth` makes up to 120 extra runs of your program on cut-down versions of the script and turns each answer into a frame, then adds the final tree. A slow emulator therefore animates slowly, but the animation never affects your score. A frame run that fails or takes over 10 seconds is skipped. Each frame run is a separate run of your program, at most 8 at a time.
+### Light shows
 
-GIFs are written at 600 x 600 to an `outputs` folder beside the `hth` binary, so they stay in your copy of the repo wherever you run `hth` from:
+A perfect score on the last puzzle, Secret Santa (7.1), unlocks light shows. A show is your own script of up to 500 steps on a 48-row tree (`SIZE 48`). Publish it with `hth show`, and your latest show plays on the scoreboard. Shows aren't scored.
 
-- `hth run`: `hth-run-<puzzle>.gif`
-- `hth test`: `hth-test-<example>.gif`
-- `hth show`: `hth-show-<file base name>.gif`
+### Using a different server
 
-When the animation is done, `hth` also saves a viewer page in the same folder (`hth-run-<puzzle>.html`, `hth-test.html` or `hth-show-<file base name>.html`) and opens it in your browser. The page is a single self-contained file, so it works offline and you can reopen it later. If the browser cannot be opened, you get a one-line warning and the run still counts. Live puzzles never show an expected tree.
+`hth login` uses the event server, `https://lscc.lifeatcodurance.com/`. Add `--server <url>` to use another one. The other commands use the server from your last login.
 
-## Light shows
+### Troubleshooting
 
-A perfect score on Secret Santa (7.1) unlocks light shows. A show is a script of up to 500 steps, run with `SIZE 48`, the same grid as Secret Santa. Every step becomes one frame, and shows over 500 steps are refused. The latest show per team is kept and shown on the scoreboard. Shows are not scored.
+When you ask for help, include the output of `./hth --version`.
 
-## Troubleshooting
-
-When you ask for help, include the output of `hth --version`. It names the release, the commit it was built from and your platform.
-
-- **Windows and wrapper commands.** When a run times out, `hth` stops the process it started. If that process is a wrapper such as `npm` or a `.cmd` script, Windows may leave the real program running. Call the interpreter directly (`node emulator.js`, not `npm start`).
-- **`403`.** The puzzle is locked. Reach 80% on the previous puzzle first. For shows, get full marks on 7.1.
-- **`410`.** The challenge expired (challenges last 5 minutes). Run the command again for a fresh one.
-- **`409`.** The challenge was already submitted. Run again for a fresh one.
-- **`401`.** You are not logged in, or the secret is wrong. Run `hth login <team> --secret <secret>`.
+| Problem | Fix |
+| --- | --- |
+| `400` when creating a team | The name is invalid or taken. Pick another |
+| `401` | You're not logged in, or the secret is wrong. Check you created the team without `--secret`, or ask your partner for the exact join line |
+| `403` | The puzzle is locked. Score 80% on the one before it first |
+| `409` or `410` | The puzzle was already submitted or has expired (puzzles last 5 minutes). Run the command again for a fresh one |
+| "expected 1 answer line" | Your program printed more than one line on stdout. Send debug output to stderr |
+| Program keeps running after a timeout on Windows | Start your program directly (`node emulator.js`, not `npm start`) |
+| C# problems | See [stubs/README.md](stubs/README.md) |
