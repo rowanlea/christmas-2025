@@ -78,7 +78,7 @@ Set up their program. Copy the stub into the hth folder (never overwrite an exis
 
 Use the run command that matches what is installed. For example, on Windows use `python` or `py` if that is the one that answered the check.
 
-For their own language or project, ask for the command that runs it from the hth folder. It must read stdin and print one line to stdout. Call the interpreter directly (`node x.js`, not `npm start`).
+For their own language or project, ask for the command that runs it from the hth folder. It must read stdin and print the answer as its last line on stdout. Call the interpreter directly (`node x.js`, not `npm start`).
 
 Save the run command on one line to `hth-command.txt` in the hth folder, so later submissions, including in a new conversation, use it.
 
@@ -89,7 +89,7 @@ A few lines each, in plain language. `docs/spec.md` has the details. Point to it
 - **The job:** write an emulator for a Christmas-lights controller. The server sends a script of instructions, their program works out the final state of the tree, and `hth` submits it.
 - **The tree:** a triangle of bulbs. Row r (from 0 at the star) has r + 1 bulbs, positions 0..r from the left. Live puzzles use 16 rows, which is 136 bulbs. Each bulb is R, G, B, W or K (off), and all start K.
 - **Input:** the script on stdin. The first line is `SIZE n`, then one instruction per line. Blank lines and `#` lines are ignored. `REPEAT n` ... `END` loops, and loops nest.
-- **Output:** exactly one line on stdout, every bulb's state row by row from the star, left to right: n(n+1)/2 characters. Debug output goes to **stderr**. Each run has 10 seconds.
+- **Output:** the last line on stdout is the answer: every bulb's state row by row from the star, left to right, n(n+1)/2 characters. `hth` shows any earlier lines to them, so ordinary print statements are fine for debugging. Each run has 10 seconds.
 - **The instructions:** eleven, in the table under "Instructions" in the spec. The "Wiring" section matters for `SEQUENCE`, `CHASE` and `FALL`.
 - **The levels:** 7 rounds of puzzles, from 1.1 to 7.1 (Secret Santa). Each adds roughly one new idea, in the order of the "Rounds" tables. Every live challenge is a fresh random script that must be submitted within 5 minutes, and later ones run to thousands of lines and billion-pass loops, so only working code gets through.
 - **Scoring:** the share of bulbs right. 80% unlocks the next level. 100% scores 100 points, and 80 to 99% scores `40 + 2 x (pct - 80)`. Their best score per level counts, and the big screen shows the leaderboard live.
@@ -123,7 +123,7 @@ Then run it against their program:
 ./hth test examples -- <run command>
 ```
 
-With the untouched stub this **fails**, which is expected: the stub prints every bulb off. What matters is that it ran and printed `FAIL worked-example: wrong bulbs at ...`. A viewer page opens in the browser with the expected and actual trees side by side and the wrong bulbs ringed. If it says the command couldn't start, or "expected 1 answer line, got 2", fix the run command (C#: rebuild, because build output went to stdout).
+With the untouched stub this **fails**, which is expected: the stub prints every bulb off. What matters is that it ran and printed `FAIL worked-example: wrong bulbs at ...`. A viewer page opens in the browser with the expected and actual trees side by side and the wrong bulbs ringed. If it says the command couldn't start, fix the run command. If it says "No puzzle to read", the program was started without `hth`.
 
 Tell them `hth test examples` is their free local check: it never submits and has no limit. If they want more local tests, files in a folder with a `# expect: <answer>` line near the top work with `./hth test <folder> -- <run command>`. Take expected answers only from the spec.
 
@@ -166,7 +166,7 @@ This fetches a fresh challenge, runs their program, submits the answer and anima
 
 - **100%:** if it says `Unlocked x.y`, name the next level and, from the Rounds table, what it introduces, so they know what to build next.
 - **80 to 99%:** passed and unlocked, but they lost points to a near miss. Their best counts, so they can come back to it later.
-- **Under 80%:** nothing unlocked. Point to the likely cause: what their program printed on stderr (for example `not implemented: ROTATE`), and the level's "What it tests" column. Suggest `hth test` to debug without spending submissions. Don't resubmit: wait for them to change the code and ask again.
+- **Under 80%:** nothing unlocked. Point to the likely cause: what their program printed while it ran, and the level's "What it tests" column. Suggest `hth test` to debug without spending submissions. Don't resubmit: wait for them to change the code and ask again.
 
 **Errors:**
 
@@ -177,8 +177,8 @@ This fetches a fresh challenge, runs their program, submits the answer and anima
 | `409` | Challenge already submitted | Submit again for a fresh one |
 | `410` | Challenge expired (5 minutes) | Submit again |
 | `429` | Rate limit | Wait a few minutes; debug locally with `hth test` meanwhile |
-| `expected 1 answer line, got N` | Extra lines on stdout | Move debug output to stderr (C#: rebuild) |
-| wrong length or characters | The answer isn't n(n+1)/2 characters of `RGBWK` | Check the output loop |
+| wrong length or characters | The last line printed isn't n(n+1)/2 characters of `RGBWK`. `hth` quotes that line | Print the tree last, and check the output loop |
+| `your program printed nothing` | No output at all | Print the tree at the end |
 | timeout | Over 10 seconds | Later levels loop up to a billion times; see the Round 6 notes in the spec on spotting when the tree repeats |
 | non-zero exit | Their program crashed, nothing was submitted | Show the stderr output |
 

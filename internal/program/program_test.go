@@ -40,9 +40,59 @@ func TestCRLFAndTrailingSpaceTrimmed(t *testing.T) {
 	}
 }
 
-func TestDebugOnStdoutRejected(t *testing.T) {
-	_, err := run(t, "SIZE 3\n", nil, "debug-stdout")
-	wantErr(t, err, "expected 1 answer line, got 2 (print debugging to stderr)")
+func TestLastStdoutLineIsTheAnswer(t *testing.T) {
+	var buf bytes.Buffer
+	got, err := run(t, "SIZE 3\n", &buf, "debug-stdout")
+	if err != nil || got != "KKK" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+	if buf.String() != "debugging\n" {
+		t.Fatalf("shown = %q, want the debug line", buf.String())
+	}
+}
+
+func TestEarlierStdoutLinesAreShownInOrder(t *testing.T) {
+	var buf bytes.Buffer
+	got, err := run(t, "SIZE 3\n", &buf, "debug-many")
+	if err != nil || got != "KKK" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+	if buf.String() != "starting\nrow 0: K\n" {
+		t.Fatalf("shown = %q", buf.String())
+	}
+}
+
+func TestAnswerIsNotShownAsDebug(t *testing.T) {
+	var buf bytes.Buffer
+	if _, err := run(t, "SIZE 3\n", &buf, "echo-k"); err != nil {
+		t.Fatal(err)
+	}
+	if buf.Len() != 0 {
+		t.Fatalf("shown = %q, want nothing", buf.String())
+	}
+}
+
+func TestLineAfterTheAnswerBecomesTheAnswer(t *testing.T) {
+	var buf bytes.Buffer
+	got, err := run(t, "SIZE 3\n", &buf, "debug-after")
+	if err != nil || got != "all done!" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+	if buf.String() != "KKK\n" {
+		t.Fatalf("shown = %q", buf.String())
+	}
+}
+
+func TestDebugIsShownEvenWhenTheProgramTimesOut(t *testing.T) {
+	old := Timeout
+	Timeout = time.Second
+	defer func() { Timeout = old }()
+	var buf bytes.Buffer
+	_, err := run(t, "SIZE 3\n", &buf, "debug-then-sleep")
+	wantErr(t, err, "program timed out")
+	if buf.String() != "got this far\nand this far\n" {
+		t.Fatalf("shown = %q, want both lines so the team sees where it stopped", buf.String())
+	}
 }
 
 func TestTimeout(t *testing.T) {
@@ -80,7 +130,7 @@ func TestMissingCommand(t *testing.T) {
 
 func TestNoAnswerLine(t *testing.T) {
 	_, err := run(t, "", nil, "sleep", "0")
-	wantErr(t, err, "no answer line on stdout")
+	wantErr(t, err, "your program printed nothing; print the tree as the last line")
 }
 
 func TestProgramIgnoringStdin(t *testing.T) {

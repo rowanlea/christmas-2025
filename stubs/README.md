@@ -1,6 +1,8 @@
 # Starter stubs
 
-Each stub reads the script from stdin and prints a tree of all-off bulbs (`K`). Start writing your emulator where the comment says so. Run it against the worked example from the repo root:
+Each stub reads the script, builds a tree with every bulb off (`K`), loops over the instructions and prints the tree. The loop does nothing yet: start where the comment says "Start here".
+
+Run a stub against the worked example from the unzipped folder:
 
 - Python (`stubs/python/emulator.py`): `hth test examples -- python3 stubs/python/emulator.py`
 - JavaScript (`stubs/javascript/emulator.js`): `hth test examples -- node stubs/javascript/emulator.js`
@@ -8,6 +10,14 @@ Each stub reads the script from stdin and prints a tree of all-off bulbs (`K`). 
 - C# (`stubs/csharp/Program.cs`): build first with `dotnet build stubs/csharp`, then `hth test examples -- dotnet run --no-build --project stubs/csharp`
 - Go (`stubs/go/main.go`): `hth test examples -- go run stubs/go/main.go`
 
+## Debugging
+
+Print whatever you like. `hth` takes the **last** line your program prints as the answer and shows you every line before it. Keep the line that prints the tree last.
+
+## Always start a stub through hth
+
+A stub started on its own has no puzzle to read. It prints "No puzzle to read" with the command to use, and stops.
+
 ## C# troubleshooting
 
-`dotnet run` builds your code first and prints compiler warnings on stdout, which `hth` reads as extra answer lines. That is why the command above uses `--no-build`. Run `dotnet build stubs/csharp` again after every edit. If `hth` says "expected 1 answer line, got 2" after an edit, build output went to stdout: rebuild, then run again.
+The command above uses `--no-build`, so run `dotnet build stubs/csharp` again after every edit. Without a rebuild, `hth` runs your old code.

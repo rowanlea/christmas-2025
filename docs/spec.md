@@ -111,7 +111,7 @@ That's 136 letters for a 16-row tree. In general, a tree with `n` rows has `n(n 
 ### Rules
 
 - Your program has **10 seconds** per run.
-- Print only the answer line on stdout. Anything you print on stderr is shown to you, so use stderr for debugging.
+- Print the answer last. `hth` takes the last line your program prints as the answer. Anything you print before it is shown to you, so you can print while you debug.
 - If your program exits with an error (a non-zero exit code), nothing is submitted.
 
 ## Worked example
@@ -229,14 +229,14 @@ The "Watch out for" column names the mistake each puzzle is designed to catch.
 
 ### Round 1: Lights On
 
-Short scripts of up to 40 lines. You can score these before your emulator is finished.
+Scripts of up to 100 lines. You can score these before your emulator is finished.
 
 | Puzzle | Name | What the script does | Watch out for |
 | --- | --- | --- | --- |
-| 1.1 | Paint by Numbers | 30 random `SET` lines | Printing the bulbs in the wrong order |
-| 1.2 | Fill Your Boots | `FILL`, then `ROW` and `SET` lines painting over it | Row lengths, and later lines painting over earlier ones |
-| 1.3 | Turn of Events | 20 `SET` lines, then one `ROTATE` | Which corner the star goes to |
-| 1.4 | Looking Glass | 20 `SET` lines, then one `MIRROR` | The mirror formula, especially on the middle bulb of rows with an odd number of bulbs |
+| 1.1 | Paint by Numbers | About 85 random `SET` lines | Printing the bulbs in the wrong order |
+| 1.2 | Fill Your Boots | `FILL`, then long `ROW` lines and `SET` lines painting over it | Row lengths, and later lines painting over earlier ones |
+| 1.3 | Turn of Events | About 85 `SET` lines, then one `ROTATE` | Which corner the star goes to |
+| 1.4 | Looking Glass | About 85 `SET` lines, then one `MIRROR` | The mirror formula, especially on the middle bulb of rows with an odd number of bulbs |
 
 ### Round 2: Order, Order
 
@@ -268,7 +268,7 @@ MIRROR
 
 | Puzzle | Name | What the script does | Watch out for |
 | --- | --- | --- | --- |
-| 3.1 | Growing Pains | A few seeds, then `GROW` up to six times in one colour | Updating bulbs one by one, which floods a whole row in a single `GROW`. All bulbs must change at once |
+| 3.1 | Growing Pains | A few seeds, then `GROW` up to seven times in one colour | Updating bulbs one by one, which floods a whole row in a single `GROW`. All bulbs must change at once |
 | 3.2 | Turf War | Seeds in two colours, with `GROW R` and `GROW G` taking turns | Bulbs both colours could reach. They go to whichever colour grows first |
 | 3.3 | Cornered | Seeds on the corners, with `GROW` and `ROTATE` mixed together | Checking neighbours at the corners and along the bottom row |
 | 3.4 | Change of Heart | Seeds, then `REPEAT` over `CYCLE` and `GROW R` | The colour that grows changes every pass, and off bulbs never cycle |
@@ -293,10 +293,10 @@ The three light patterns, `SEQUENCE`, `CHASE` and `FALL`.
 
 | Puzzle | Name | What the script does | Watch out for |
 | --- | --- | --- | --- |
-| 4.1 | Switched On | Seeds, then `SEQUENCE` up to 60 times, changing colour between runs | Following the answer order instead of the wiring |
+| 4.1 | Switched On | Seeds, then `REPEAT` blocks of `SEQUENCE`, up to 110 in all, changing colour between blocks | Following the answer order instead of the wiring |
 | 4.2 | Chasing Tail | A pattern, then `CHASE` up to 200 times | The change of direction on each row, and the wrap from the last bulb back to the star |
-| 4.3 | Falling Star | Painted rows, then `FALL` repeated, with `SET` lines between | Dropping one row instead of two, and states lost off the bottom |
-| 4.4 | Light Show | All three patterns mixed with `ROTATE` and `MIRROR` | Moving the wiring with the states. The wiring stays fixed to positions |
+| 4.3 | Falling Star | A pattern, then `FALL` up to four times, with `ROW` and `SET` lines repainting between | Dropping one row instead of two, and states lost off the bottom |
+| 4.4 | Light Show | `CHASE` and `FALL` mixed with `ROTATE` and `MIRROR` | Moving the wiring with the states. The wiring stays fixed to positions |
 
 For example:
 
@@ -395,7 +395,7 @@ hth test examples/ -- ./emulator
 
 `hth test` is for testing as you go. It runs the worked example locally without submitting, compares your answer with the expected one, and shows both trees side by side in the viewer, with wrong bulbs ringed.
 
-The starter stubs, one per language, each read stdin and print 136 `K`s. That's enough to prove the setup works before you write any real code.
+The starter stubs, one per language, each read the script, build a tree with every bulb off and print it. That's enough to prove the setup works before you write any real code. A stub started without `hth` prints how to start it and stops.
 
 ### Viewer
 

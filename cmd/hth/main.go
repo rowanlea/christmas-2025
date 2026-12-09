@@ -33,7 +33,8 @@ Commands:
           already exists. Your team, secret and server are saved in
           hth-config.json beside hth.
   run     Fetch a challenge, pipe it to your program, submit the answer
-          and print the score.
+          and print the score. The answer is the last line your program
+          prints. Anything it prints before that is shown to you.
   test    Run your program on the worked examples in <dir> without
           submitting, and compare with the expected answers.
   show    Upload a light show (unlocked by full marks on Secret Santa).
