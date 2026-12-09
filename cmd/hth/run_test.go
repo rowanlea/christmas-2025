@@ -28,6 +28,7 @@ type fakeAPI struct {
 	submitCode  int
 	script      string
 	submittedAt time.Time
+	notice      string
 }
 
 func (f *fakeAPI) handler() http.Handler {
@@ -55,9 +56,16 @@ func (f *fakeAPI) handler() http.Handler {
 			json.NewEncoder(w).Encode(map[string]string{"error": "expired"})
 			return
 		}
+		if f.notice != "" {
+			json.NewEncoder(w).Encode(map[string]any{
+				"puzzle": "1.4", "correct": 136, "bulbCount": 136,
+				"points": 100, "bestPoints": 100, "unlocked": nil, "notice": f.notice,
+			})
+			return
+		}
 		json.NewEncoder(w).Encode(map[string]any{
 			"puzzle": "1.1", "correct": 136, "bulbCount": 136,
-			"points": 100, "bestPoints": 100, "unlocked": "1.2",
+			"points": 100, "bestPoints": 100, "unlocked": "1.2", "notice": nil,
 		})
 	})
 	return mux
@@ -100,6 +108,33 @@ func TestRunHappyPath(t *testing.T) {
 	}
 	if b := img.Bounds(); b.Dx() != 1200 || b.Dy() != 1200 {
 		t.Errorf("png is %dx%d, want 1200x1200", b.Dx(), b.Dy())
+	}
+}
+
+func TestRunPrintsGateNoticeAfterScore(t *testing.T) {
+	const notice = "Round 1 done. Explain your solution to an organiser to unlock 2.1."
+	f := &fakeAPI{notice: notice}
+	setup(t, f)
+	code, out, errs := runCapture("run", "1.4", "--", programtest.FakePath(t), "echo-k")
+	if code != 0 {
+		t.Fatalf("code = %d, stderr %q", code, errs)
+	}
+	score := strings.Index(out, "Puzzle 1.4: 136/136 correct (100%), 100 points (best 100)\n")
+	gate := strings.Index(out, notice+"\n")
+	if score < 0 || gate < score {
+		t.Errorf("want the score line, then the notice on its own line: %q", out)
+	}
+	if strings.Contains(out, "Unlocked") {
+		t.Errorf("a gate puzzle unlocks nothing: %q", out)
+	}
+}
+
+func TestRunWithoutNoticePrintsNoGateLine(t *testing.T) {
+	f := &fakeAPI{}
+	setup(t, f)
+	_, out, _ := runCapture("run", "1.1", "--", programtest.FakePath(t), "echo-k")
+	if strings.Contains(out, "organiser") {
+		t.Errorf("unexpected gate notice: %q", out)
 	}
 }
 

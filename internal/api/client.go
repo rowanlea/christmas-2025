@@ -36,6 +36,9 @@ type Score struct {
 	Points     int     `json:"points"`
 	BestPoints int     `json:"bestPoints"`
 	Unlocked   *string `json:"unlocked"`
+	// Notice is what the team must do before its next puzzle opens, such as
+	// seeing an organiser at a round gate. The server writes the sentence.
+	Notice *string `json:"notice"`
 }
 
 type APIError struct {

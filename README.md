@@ -132,6 +132,8 @@ Each puzzle is scored on how many bulbs you get right:
 | 80% to 99% | 40 to 78 (2 points for every percent above 80) |
 | Under 80% | 0, and the next puzzle stays locked |
 
+The last puzzle of each round is a gate. When you pass it, `hth` and the team page ask you to explain your solution to an organiser, who then unlocks the next round. Your score on the gate puzzle counts straight away.
+
 ## Reference
 
 ### Commands
@@ -175,7 +177,7 @@ When you ask for help, include the output of `./hth --version`.
 | --- | --- |
 | `400` when creating a team | The name is invalid or taken. Pick another |
 | `401` | You're not logged in, or the secret is wrong. Check you created the team without `--secret`, or ask your partner for the exact join line |
-| `403` | The puzzle is locked. Score 80% on the one before it first |
+| `403` | The puzzle is locked. Score 80% on the one before it first. At the start of a round, explain your solution to an organiser |
 | `409` or `410` | The puzzle was already submitted or has expired (puzzles last 5 minutes). Run the command again for a fresh one |
 | "expected 1 answer line" | Your program printed more than one line on stdout. Send debug output to stderr |
 | Program keeps running after a timeout on Windows | Start your program directly (`node emulator.js`, not `npm start`) |

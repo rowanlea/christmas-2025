@@ -67,6 +67,9 @@ func runPuzzle(puzzle string, argv []string, stdout, stderr io.Writer) error {
 	if score.Unlocked != nil {
 		fmt.Fprintf(stdout, "Unlocked %s\n", *score.Unlocked)
 	}
+	if score.Notice != nil && *score.Notice != "" {
+		fmt.Fprintln(stdout, oneLine(*score.Notice))
+	}
 	summary := fmt.Sprintf("%d/%d correct (%d%%)", score.Correct, score.BulbCount, pct)
 	animateRun(puzzle, ch.Size, answer, summary, ch.Script, argv, stdout, stderr)
 	return nil
