@@ -47,6 +47,8 @@ Everything after `--` is your program's command line, for example `hth test exam
 
 Each puzzle is scored on the share of bulbs your render gets right. Reaching 80% unlocks the next puzzle. A perfect tree earns 100 points, 80% to 99% earns `40 + 2 x (pct - 80)` points, and anything under 80% earns 0. Your best score per puzzle counts.
 
+The last puzzle of each round is a gate. When you pass it, `hth` and the team page ask you to explain your solution to an organiser, who then unlocks the next round. Your score on the gate puzzle counts straight away.
+
 ## Team page
 
 Open <https://lscc.lifeatcodurance.com/team> and sign in with your team name and secret. It shows your next puzzle, your best score on each puzzle, and how to send a light show once you unlock one. Your secret is in `hth-config.json` beside the `hth` binary.

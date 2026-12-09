@@ -94,6 +94,37 @@ func TestSubmitPostsPNG(t *testing.T) {
 			if (s.Unlocked == nil) != (tc.want == nil) || (tc.want != nil && *s.Unlocked != *tc.want) {
 				t.Fatalf("unlocked = %v", s.Unlocked)
 			}
+			if s.Notice != nil {
+				t.Fatalf("notice = %q, want nil when the server sends none", *s.Notice)
+			}
+		})
+	}
+}
+
+func TestSubmitDecodesGateNotice(t *testing.T) {
+	const notice = "Round 1 done. Explain your solution to an organiser to unlock 2.1."
+	for name, body := range map[string]string{
+		"notice": `"` + notice + `"`,
+		"null":   `null`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				io.WriteString(w, `{"puzzle":"1.4","correct":136,"bulbCount":136,"points":100,"bestPoints":100,"unlocked":null,"notice":`+body+`}`)
+			}))
+			defer srv.Close()
+			s, err := newClient(srv).Submit("g-1", []byte("png"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if name == "null" {
+				if s.Notice != nil {
+					t.Fatalf("notice = %q, want nil", *s.Notice)
+				}
+				return
+			}
+			if s.Notice == nil || *s.Notice != notice {
+				t.Fatalf("notice = %v, want %q", s.Notice, notice)
+			}
 		})
 	}
 }
