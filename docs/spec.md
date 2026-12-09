@@ -111,7 +111,7 @@ That's 136 letters for a 16-row tree. In general, a tree with `n` rows has `n(n 
 ### Rules
 
 - Your program has **10 seconds** per run.
-- Print only the answer line on stdout. Anything you print on stderr is shown to you, so use stderr for debugging.
+- Print the answer last. `hth` takes the last line your program prints as the answer. Anything you print before it is shown to you, so you can print while you debug.
 - If your program exits with an error (a non-zero exit code), nothing is submitted.
 
 ## Worked example
@@ -395,7 +395,7 @@ hth test examples/ -- ./emulator
 
 `hth test` is for testing as you go. It runs the worked example locally without submitting, compares your answer with the expected one, and shows both trees side by side in the viewer, with wrong bulbs ringed.
 
-The starter stubs, one per language, each read stdin and print 136 `K`s. That's enough to prove the setup works before you write any real code.
+The starter stubs, one per language, each read the script, build a tree with every bulb off and print it. That's enough to prove the setup works before you write any real code. A stub started without `hth` prints how to start it and stops.
 
 ### Viewer
 

@@ -30,6 +30,14 @@ func main() {
 		fmt.Print("KKK \r\n")
 	case "debug-stdout":
 		fmt.Print("debugging\nKKK\n")
+	case "debug-after":
+		fmt.Print("KKK\nall done!\n")
+	case "debug-many":
+		fmt.Print("starting\n\nrow 0: K\r\nKKK")
+	case "debug-then-sleep":
+		fmt.Println("got this far")
+		fmt.Println("and this far")
+		time.Sleep(20 * time.Second)
 	case "sleep":
 		n, _ := strconv.Atoi(arg)
 		time.Sleep(time.Duration(n) * time.Second)

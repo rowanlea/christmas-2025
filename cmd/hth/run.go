@@ -47,7 +47,7 @@ func runPuzzle(puzzle string, argv []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err := tree.Validate(answer, ch.Size); err != nil {
+	if err := checkAnswer(answer, ch.Size); err != nil {
 		return err
 	}
 	img, err := tree.Render(answer, ch.Size)

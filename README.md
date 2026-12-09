@@ -62,7 +62,7 @@ If the name is taken, `hth login` fails with a `400`. Pick another name.
 
 ### 3. Run the starter program
 
-The `stubs/` folder has a starter program for each language. Each one reads the instructions and prints an all-off tree. Run yours against the worked example:
+The `stubs/` folder has a starter program for each language. Each one reads the instructions, builds a tree with every bulb off, and prints the tree. Run yours against the worked example:
 
 | Language | Command |
 | --- | --- |
@@ -73,6 +73,8 @@ The `stubs/` folder has a starter program for each language. Each one reads the 
 | Go | `./hth test examples -- go run stubs/go/main.go` |
 
 The test **fails**, and that's expected: the starter doesn't do anything yet. If you see a result and a tree opens in your browser, your setup works.
+
+**Always start your program through `hth`.** On its own, your program has no puzzle to read. A starter program stops with a reminder, and a program you wrote from scratch waits for input and looks stuck.
 
 Using your own language? Everything after `--` is the command that starts your program, so any command works.
 
@@ -93,7 +95,7 @@ Edit your starter program, then run the same `./hth test examples -- ...` comman
 
 Two rules for your program:
 
-- Print **only** the answer line on stdout. For debugging, print to stderr instead.
+- Print the tree **last**. `hth` takes the last line your program prints as the answer. Anything you print before it is shown to you, so you can print while you debug.
 - It must finish within 10 seconds.
 
 ### 6. Submit a puzzle
@@ -153,7 +155,7 @@ Your team, secret and server are saved in `hth-config.json` beside `hth`. Keep t
 ### Your program's answer
 
 - The instructions arrive on stdin, one per line. Run them in order, top to bottom.
-- Print one line on stdout: one letter from `RGBWK` per bulb, row by row from the top, left to right. A tree with `n` rows has `n(n+1)/2` bulbs.
+- The last line you print is your answer: one letter from `RGBWK` per bulb, row by row from the top, left to right. A tree with `n` rows has `n(n+1)/2` bulbs.
 - If your program exits with an error, nothing is submitted.
 - Windows line endings and trailing spaces are fine.
 
@@ -179,6 +181,7 @@ When you ask for help, include the output of `./hth --version`.
 | `401` | You're not logged in, or the secret is wrong. Check you created the team without `--secret`, or ask your partner for the exact join line |
 | `403` | The puzzle is locked. Score 80% on the one before it first. At the start of a round, explain your solution to an organiser |
 | `409` or `410` | The puzzle was already submitted or has expired (puzzles last 5 minutes). Run the command again for a fresh one |
-| "expected 1 answer line" | Your program printed more than one line on stdout. Send debug output to stderr |
+| "answer has N characters" or "invalid character" | The last line your program printed was not the tree. Print the tree last |
+| Your program does nothing when you start it yourself | It is waiting for a puzzle. Start it through `hth` |
 | Program keeps running after a timeout on Windows | Start your program directly (`node emulator.js`, not `npm start`) |
 | C# problems | See [stubs/README.md](stubs/README.md) |

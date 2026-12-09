@@ -105,7 +105,7 @@ func checkExample(ex examples.Example, argv []string, stderr io.Writer) (msg, an
 	if err != nil {
 		return oneLine(err.Error()), ""
 	}
-	if err := tree.Validate(answer, ex.Size); err != nil {
+	if err := checkAnswer(answer, ex.Size); err != nil {
 		return oneLine(err.Error()), ""
 	}
 	diff := tree.Diff(ex.Expected, answer, ex.Size)
@@ -118,6 +118,21 @@ func checkExample(ex examples.Example, argv []string, stderr io.Writer) (msg, an
 		fmt.Fprintf(&b, " (%d,%d)", d[0], d[1])
 	}
 	return b.String(), answer
+}
+
+// checkAnswer validates the program's last stdout line. A team that prints
+// something after the tree gets that line quoted back, so the cause is plain.
+func checkAnswer(answer string, size int) error {
+	err := tree.Validate(answer, size)
+	if err == nil {
+		return nil
+	}
+	const keep = 60
+	quoted := []rune(answer)
+	if len(quoted) > keep {
+		quoted = append(quoted[:keep], '…')
+	}
+	return fmt.Errorf("%w. hth takes the last line your program prints as the answer, and that line was %q", err, string(quoted))
 }
 
 func oneLine(s string) string {

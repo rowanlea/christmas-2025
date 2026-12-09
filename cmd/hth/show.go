@@ -13,7 +13,6 @@ import (
 	"hth/internal/api"
 	"hth/internal/program"
 	"hth/internal/script"
-	"hth/internal/tree"
 	"hth/internal/viewer"
 )
 
@@ -72,7 +71,7 @@ func showFile(path string, argv []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err := tree.Validate(answer, showSize); err != nil {
+	if err := checkAnswer(answer, showSize); err != nil {
 		return err
 	}
 
