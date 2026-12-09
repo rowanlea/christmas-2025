@@ -45,7 +45,7 @@ Everything after `--` is your program's command line, for example `hth test exam
 
 ## Scoring and unlocks
 
-Each puzzle is scored on the share of bulbs your render gets right. Reaching 80% unlocks the next puzzle. A perfect tree earns 100 points, 80% to 99% earns `40 + 2 x (pct - 80)` points, and anything under 80% earns 0. Your best score per puzzle counts.
+Each puzzle is scored on the share of bulbs your render gets right. Reaching 80% unlocks the next puzzle in the round. A perfect tree earns 100 points, 80% to 99% earns `40 + 2 x (pct - 80)` points, and anything under 80% earns 0. Your best score per puzzle counts.
 
 The last puzzle of each round is a gate. When you pass it, `hth` and the team page ask you to explain your solution to an organiser, who then unlocks the next round. Your score on the gate puzzle counts straight away.
 
